@@ -7,7 +7,7 @@ icon: phone
 Connect any voice or realtime audio platform directly to Kviria's Streamable HTTP MCP endpoint (`https://api.kviria.com/mcp`) with a free API key (`600` credits/day, `60` requests/min, no credit card required). Typical single-turn US lookups return in under `500` ms.
 
 - **MCP Server URL:** `https://api.kviria.com/mcp`
-- **Transport:** Streamable HTTP (`POST` + SSE)
+- **Transport:** Streamable HTTP (stateless `POST`)
 - **Header:** `Authorization: Bearer <KVIRIA_KEY>` (mint a free key at [api.kviria.com/key](https://api.kviria.com/key))
 - **Tools exposed:** `kviria`, `kviria_profile`, `kviria_batch` (all read-only)
 

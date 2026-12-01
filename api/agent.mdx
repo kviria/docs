@@ -13,7 +13,7 @@ Max body: 16 KB
 MCP tool: kviria
 ```
 
-Every call requires a Bearer key (from [api.kviria.com/key](https://api.kviria.com/key)) or an OAuth token. You may optionally pass an agent identifier (`3` to `64` lowercase letters, digits, or hyphens) via `x-kviria-agent` or `?agent=`; if omitted, it defaults to `direct` (same as `/v1/profile` and `/v1/batch`).
+Every call requires a Bearer key (from [api.kviria.com/key](https://api.kviria.com/key)) or an OAuth token. You may optionally pass an agent identifier (`3` to `64` lowercase letters, digits, or hyphens) via `x-kviria-agent` or `?agent=`; if omitted, it defaults to `direct` on `/v1/agent` (`profile` on `/v1/profile`, `batch` on `/v1/batch`).
 
 The full JSON Schema is published at [kviria.com/tool-definition.json](https://kviria.com/tool-definition.json) and the OpenAPI 3.1 specification at [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json). For quotas, headers, and error codes, see [Rate limits and errors](/api/limits).
 
@@ -24,10 +24,10 @@ Send a single concise natural-language `query` on every turn. Kviria automatical
 | Field | Type | When | Description |
 |---|---|---|---|
 | `query` | string | Required (`1` to `500` chars) | Concise natural-language location query or follow-up (`"cafe in Williamsburg, Brooklyn"`, `"350 5th Ave, New York"`, `"what is across the street?"`, `"the first one"`, `"yes"`, `"more"`, or inline `"lat, lng"` coordinates) |
-| `state` | string | Every call | The `state` string from the previous response (`""` on the first turn) |
-| `anchor` | `{ lat, lng }` | Optional (position) | The user's current WGS 84 position. Send on turn 1 when GPS is available; omit on follow-up turns unless the user moved |
+| `state` | string | Optional (`<= 4096` chars) | The `state` string from the previous response (omit or send `""` on the first turn) |
+| `anchor` | `{ lat, lng }` | Conditional (turn 1) | The user's current WGS 84 position. Required on turn 1 unless `area` or an area/coordinate inside `query` is provided (otherwise returns `400 anchor_required`); omit on follow-up turns unless the user moved |
 | `area` | string | Optional (`<= 120` chars) | Explicit US city, borough, neighborhood, or ZIP (`"Brooklyn"`, `"Austin, TX"`). Takes precedence over `anchor` when switching away from a device GPS pin |
-| `rangeM` | integer | Optional | Search radius in meters (`250` to `500`, default `500`) |
+| `rangeM` | number | Optional | Search radius in meters (clamped to `250` to `500`; sparse areas expand internally up to `1000` m, and sparse pin-mode category searches up to `2500` m). Defaults to the previous turn's radius in `state`, else `500` |
 | `confirmation` | `"on" \| "off"` | Optional | `"on"` (default) holds partial matches as `one_unconfirmed`; `"off"` resolves immediately |
 | `heading` | number | Optional | Client compass heading in degrees (`0` to `360`) |
 
@@ -39,9 +39,9 @@ Send a single concise natural-language `query` on every turn. Kviria automatical
 | `target` | `one`, `one_unconfirmed` | The matched place, address, or intersection (`location` is omitted on `one_unconfirmed` until confirmed) |
 | `candidates` | `many` | Matching places to choose from |
 | `distinguishBy` | `many` | Fact that tells the top options apart: `street`, `side`, `corner`, `direction`, `height`, or `number` |
-| `areaOptions` | `unclear` (area) | Clarification question (`area`, `cluster`, `street`, `resolve`, or `kind`) with up to 3 `options` |
+| `areaOptions` | `unclear` (area) | Clarification question (`area`, `cluster`, `street`, `resolve`, or `kind`) with up to `3` `options` (up to `5` for `cluster`) |
 | `area` | Area turns | The resolved area (`id`, `name`, `level`, `parent`, `region`) |
-| `anchor` | Area turns | Coordinate the area result is measured from |
+| `anchor` | Area turns | Coordinate the area result is measured from (omitted on `one_unconfirmed` until confirmed) |
 | `confirmed` | `one` | `true` when settled by user confirmation |
 | `category` | `none` | The requested category when none was found |
 | `evidence` | Always | Structured audit trail for logging and debugging (never read to the user) |
@@ -57,6 +57,7 @@ Each `target` (and each item in `candidates`) includes `gers`, `name`, `category
 - `direction`: compass quadrant from the anchor (`northwest`, `northeast`, `southwest`, `southeast`).
 - `address`: `{ number, street }`, or `nearAddress` when only a nearby address is recorded.
 - `corner`: intersecting streets when the place sits on a corner.
+- `intersection`: `{ streets }` when the target itself is a street corner (`category` and `confidence` are `null`).
 - `nextTo`, `sameBuilding`, `tallBuilding`, `acrossFromYou`, `acrossStreet`, `relative`, `baseDistanceM`.
 
 <Note>

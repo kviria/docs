@@ -24,7 +24,7 @@ icon: database
   </Accordion>
 
   <Accordion title="Do I need to parse the user's message into fields myself?">
-    No. Send `request: "ask"` with the user's message in `words` to `/v1/agent`, and Kviria resolves the area, category, street, address, or follow-up choice automatically. If your agent already extracts structured slots, you can send structured requests (`search`, `find`, `near`, `across`, `next_to`, `corner`, `street_end`, `resolve`, `pick`, `confirm`, `more`) to the same endpoint.
+    No. Send a concise natural-language location query in `query` (with `state` and optional `anchor` or `area`) to `POST /v1/agent`, and Kviria resolves the place, category, street, address, intersection, spatial relation, inline coordinate, or follow-up choice automatically.
   </Accordion>
 
   <Accordion title="How do I contact support or report an issue?">

@@ -63,11 +63,11 @@ Never retry in a tight loop. Wait for the duration in `Retry-After` before sendi
 
 | Status | `error` | What your agent should do |
 |---|---|---|
-| `400` | `invalid_request` | Read `message` (and optional `suggestion`), fix the fields, and call again |
+| `400` | `invalid_request` | Read `message`, fix the fields, and call again |
 | `400` | `anchor_required` | Ask the user where they are or which area they want to search |
 | `400` | `invalid_state` | State was altered; start over with `state: ""` |
-| `400` | `unsupported_field`, `invalid_body`, `transcript_removed` | Fix the request body shape; send raw user messages with `request: "ask"` and `words` |
-| `400` | `invalid JSON body`, or agent name error | Send valid JSON and an agent name matching `[a-z0-9-]{3,64}` |
+| `400` | `unsupported_field`, `invalid_body`, `transcript_removed` | Fix the request body shape; send a concise natural-language location query in `query` (with `state` and optional `anchor` or `area`) |
+| `400` | `invalid JSON body` (`/v1/agent`), `invalid_body` (`/v1/profile`, `/v1/batch`), or agent name error | Send valid JSON and an agent name matching `[a-z0-9-]{3,64}` |
 | `401` | `unauthorized` | Send a valid `kvr_...` key from [api.kviria.com/key](https://api.kviria.com/key) or connect via OAuth |
 | `413` | `payload_too_large` | Keep request body under `16 KB` (`64 KB` on `/mcp`) |
 | `429` | `turn_minute_limit`, `account_minute_limit` | Wait for `Retry-After` seconds (`60` requests/min limit) |

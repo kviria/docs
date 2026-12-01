@@ -20,8 +20,8 @@ Every call charges `1` credit per `3` requested items and candidates (`1` to `5`
 
 | Mode | Items | Purpose |
 |---|---|---|
-| `"ground"` | `2` to `15` | Resolve each stop to coordinates, flag ambiguous or multi-branch names, compute a pairwise distance/walk matrix, and group nearby stops into walking clusters (`clusters` + `outliers`). |
-| `"sequence"` | `2` to `15` | Everything in `"ground"` plus an ordered non-zigzag `sequence` (`order`, `legs`, `totalDistanceM`, `totalWalkM`), optionally anchored at a `start` coordinate. |
+| `"ground"` | `2` to `15` | Resolve each stop to coordinates, flag ambiguous or multi-branch names, compute a pairwise distance/walk matrix, group nearby stops into walking clusters (`clusters` + `outliers`), and return an ordered `sequence`. |
+| `"sequence"` | `2` to `15` | Resolve stops and optimize the non-zigzag walking `sequence` (`order`, `legs`, `totalDistanceM`, `totalWalkM`), optionally anchored at a `start` coordinate. |
 | `"meet"` | `2` to `5` | Compute a fair meeting zone (`geometricMedian`, `minimaxCenter`, and active dining/cafe `hub`) and return up to `5` venue `suggestions` with per-participant `distanceM` and `walkM`. |
 
 ## Request body
@@ -96,7 +96,7 @@ Every call charges `1` credit per `3` requested items and candidates (`1` to `5`
         "totalWalkM": 1410
       },
       "evidence": [
-        { "test": "batch", "result": "pass", "reasonCode": "batch.all_resolved" }
+        { "test": "batch_resolve", "result": "pass", "reasonCode": "batch.all_resolved" }
       ]
     }
     ```
@@ -143,6 +143,7 @@ Every call charges `1` credit per `3` requested items and candidates (`1` to `5`
           {
             "name": "La Colombe Coffee",
             "category": "cafe",
+            "address": { "number": "400", "street": "Lafayette St" },
             "location": { "lat": 40.7358, "lng": -73.9932 },
             "distancesFrom": [
               { "participantId": "alice", "distanceM": 1536, "walkM": 1820 },
@@ -158,7 +159,7 @@ Every call charges `1` credit per `3` requested items and candidates (`1` to `5`
         ]
       },
       "evidence": [
-        { "test": "batch", "result": "pass", "reasonCode": "batch.all_resolved" }
+        { "test": "batch_resolve", "result": "pass", "reasonCode": "batch.all_resolved" }
       ]
     }
     ```

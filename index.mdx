@@ -35,7 +35,7 @@ Every endpoint and MCP tool returns structured JSON facts only; your agent speak
 |---|---|---|
 | `kviria` · [`POST /v1/agent`](/api/agent) | Finding a place, address, apartment building, transit stop, or intersection; answering nearby, across-the-street, next-to, or multi-turn follow-ups | `1` credit |
 | `kviria_profile` · [`POST /v1/profile`](/api/profile) | Auditing street frontage, arterial proximity, building context, walkable amenities, neighborhood demographics, bare-earth terrain, and claims across `1` to `5` US locations | `1` credit per location (`1` to `5`) |
-| `kviria_batch` · [`POST /v1/batch`](/api/batch) | Grounding a list of `2` to `15` stops, clustering and ordering a walking itinerary, or finding a fair meeting hub for `2` to `5` people | `1` credit per `3` items (`1` to `5`) |
+| `kviria_batch` · [`POST /v1/batch`](/api/batch) | Grounding a list of `2` to `15` stops, clustering and ordering a walking itinerary, or finding a fair meeting hub for `2` to `5` people | `1` credit per `3` items and candidates (`1` to `5`) |
 
 ## How a multi-turn conversation works
 
@@ -89,7 +89,7 @@ Every `/v1/agent` turn returns one `decision` and a new `state`:
 | `one` | The place is settled | State the name, distance, and facts from `target` |
 | `one_unconfirmed` | Partial name match (location held until confirmed) | Ask the user to confirm the place (`yes` or `no`) |
 | `many` | Multiple places match | Ask which one using `distinguishBy` (at most 3 options) |
-| `unclear` | Needs clarification, a heading, or an area choice (`areaOptions`) | Ask the question or offer the 3 `areaOptions` |
+| `unclear` | Needs clarification, a heading, or an area choice (`areaOptions`) | Ask the question or offer the returned `areaOptions` (up to `3`, or up to `5` for `cluster`) |
 | `none` | Nothing matched in the map data | Tell the user what could not be found and ask for another detail |
 
 ## Agent contracts and manifests

@@ -4,6 +4,16 @@ description: Product updates and contract changes in Kviria.
 icon: history
 ---
 
+<Update label="December 1, 2026">
+  Kviria `3.0.0` unifies all three tools around a single `query` and `anchor` contract, upgrades the remote MCP server to `3.0.0`, and expands sparse-area, cluster, and street-corner resolution.
+
+  - **Unified `query`-first `/v1/agent` (`kviria`) contract (`3.0.0`):** Replaced the legacy `request: "ask"` / `words` fields and structured slot parameters (`kind`, `place`, `address`, `streets`, `street`, `pick`, `answer`, `facing`, `toward`) with a 7-field `query`-first payload (`query`, `state`, `anchor`, `area`, `rangeM`, `confirmation`, `heading`). Calls sending removed fields now return `400 unsupported_field` directing callers to `query`.
+  - **Unified `query | anchor` inputs across `kviria_profile` and `kviria_batch`:** Every location item in `POST /v1/profile` and every item or candidate in `POST /v1/batch` now takes exactly one of `query` (address, place, neighborhood, or inline `"lat, lng"`) or `anchor` (`{ lat, lng }`).
+  - **MCP Server `3.0.0` with `initialize` instructions:** Published `com.kviria/kviria@3.0.0` on the Official MCP Registry with concise server `instructions` delivered during `initialize` so voice and coding agents work out of the box with zero extra prompt boilerplate.
+  - **Broader neighborhood narrowing & active-street corners:** Broad-city `cluster` narrowing now returns up to `5` spatially diverse neighborhood options per page, and active-street queries support cross-street corner lookups directly from street topology.
+  - **Sparse-area category expansion & meeting-point addresses:** Pin-mode category searches now adaptively expand up to `2,500` meters in sparse areas, and `kviria_batch` `mode: "meet"` suggestions include verified street addresses and wider midpoint search across larger corridors.
+</Update>
+
 <Update label="November 26, 2026">
   Kviria now resolves residential and apartment buildings alongside businesses, adds nationwide transit stop search to `/v1/agent`, and unifies input ergonomics across all three endpoints.
 

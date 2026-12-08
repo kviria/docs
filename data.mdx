@@ -12,7 +12,7 @@ icon: database
   </Accordion>
 
   <Accordion title="Which tool or endpoint should my agent call?">
-    Use `kviria` ([`POST /v1/agent`](/api/agent)) for single-place lookup, apartment buildings, nationwide transit stops, nearby/across/next-to reasoning, and multi-turn disambiguation. Use `kviria_profile` ([`POST /v1/profile`](/api/profile)) to inspect street frontage, arterial proximity, building context, walking amenities, neighborhood demographics, bare-earth terrain, and location claims for `1` to `5` places. Use `kviria_batch` ([`POST /v1/batch`](/api/batch)) to ground `2` to `15` stops, sequence a walking itinerary, or find a fair meeting point for `2` to `5` people.
+    Use `kviria` ([`POST /v1/agent`](/api/agent)) for single-place lookup, apartment buildings, nationwide transit stops, nearby/across/next-to reasoning, and multi-turn disambiguation. Use `kviria_profile` ([`POST /v1/profile`](/api/profile)) to inspect street frontage, arterial proximity, building context, walking amenities, neighborhood demographics, bare-earth terrain, visible landmarks and sightlines, and location claims for `1` to `5` places. Use `kviria_batch` ([`POST /v1/batch`](/api/batch)) to ground `2` to `15` stops, sequence a walking itinerary, or find a fair meeting point for `2` to `5` people.
   </Accordion>
 
   <Accordion title="Is Kviria free?">
@@ -44,6 +44,7 @@ Kviria's map data is built from [Overture Maps Foundation](https://overturemaps.
 - Transit stops are derived from the [U.S. Department of Transportation (USDOT) Bureau of Transportation Statistics (BTS) National Transit Map Stops](https://doi.org/10.21949/1529049) dataset (National Transportation Atlas Database).
 - Neighborhood demographics are derived from the [U.S. Census Bureau American Community Survey (ACS) 5-Year (`2020-2024`)](https://www.census.gov/programs-surveys/acs) Block Group summary files and [2024 TIGER/Line Cartographic Boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) (U.S. Government Public Domain).
 - Terrain elevation and slope are derived from [U.S. Geological Survey (USGS) 3D Elevation Program (3DEP)](https://www.usgs.gov/3d-elevation-program) bare-earth elevation tiles distributed via [Mapzen Terrain Tiles on AWS Open Data](https://registry.opendata.aws/terrain-tiles/) (public domain).
+- Historic landmark designations are derived from the [National Park Service (NPS) National Register of Historic Places (NRHP)](https://www.nps.gov/subjects/nationalregister/index.htm) spatial dataset (U.S. Government Public Domain).
 - Full upstream source details are listed on [Overture's attribution page](https://docs.overturemaps.org/attribution/).
 
 ### Foursquare OS Places notice
@@ -69,3 +70,9 @@ Changes: Kviria indexes block-group estimates spatially for `POST /v1/profile`, 
 > Source: U.S. Geological Survey (USGS) 3D Elevation Program (3DEP) via Mapzen Terrain Tiles (public domain).
 
 Changes: Kviria samples bare-earth elevation tiles across US land areas to compute elevation (`elevationM`), local slope (`slopePct`), and `250` m relief (`relief250mM`) for `POST /v1/profile`.
+
+### National Register of Historic Places (NPS) notice
+
+> Source: National Park Service (NPS), U.S. Department of the Interior — National Register of Historic Places spatial database (U.S. Government Public Domain).
+
+Changes: Kviria filters extant listed sites and National Historic Landmarks to enrich visible landmark records across `POST /v1/profile`, `POST /v1/agent`, and `POST /v1/batch`.

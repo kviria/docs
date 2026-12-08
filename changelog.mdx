@@ -4,6 +4,15 @@ description: Product updates and contract changes in Kviria.
 icon: history
 ---
 
+<Update label="December 8, 2026">
+  Kviria `3.1.0` adds street-level sightlines, visible landmarks, and physical surroundings across all three tools, updates the remote MCP server to `3.1.0`, and adds a 2D sightline overlay to the live demo map on [kviria.com](https://kviria.com).
+
+  - **Visible landmarks and surroundings (`kviria_profile` / `POST /v1/profile`):** Resolved US locations now include `surroundings` with `250` m and `500` m sightline openness metrics (`openness250m`, `openness500m`, `maxSightlineM`, `dominantVistaBearingDeg`), up to `5` physically visible landmarks (`directly_visible` or `visible_above_skyline`) with plain factual reasons and historic designations, and nearby physical `edges`, `nodes`, and `paths`. Featureless blocks honestly return empty lists.
+  - **Expanded comparison winners (`compare`):** Multi-location profiles now include `mostOpenView` and `mostVisibleLandmarks` alongside street, amenity, demographic, and terrain winners.
+  - **Compact nearby visible landmarks (`kviria` & `kviria_batch`):** Settled single-place turns (`decision: "one"`) on `POST /v1/agent` include up to `3` compact `nearbyLandmarks` (omitted when none are visible), and `POST /v1/batch` `mode: "meet"` responses include up to `3` visible `meet.landmarks` near the fair meeting hub.
+  - **MCP Server `3.1.0`:** Upgraded `https://api.kviria.com/mcp` (`com.kviria/kviria@3.1.0`) with strictly additive, backward-compatible `3.1.0` tool schemas and zero breaking input changes.
+</Update>
+
 <Update label="December 1, 2026">
   Kviria `3.0.0` unifies all three tools around a single `query` and `anchor` contract, upgrades the remote MCP server to `3.0.0`, and expands sparse-area, cluster, and street-corner resolution.
 

@@ -43,6 +43,7 @@ Send a single concise natural-language `query` on every turn. Kviria automatical
 | `area` | Area turns | The resolved area (`id`, `name`, `level`, `parent`, `region`) |
 | `anchor` | Area turns | Coordinate the area result is measured from (omitted on `one_unconfirmed` until confirmed) |
 | `confirmed` | `one` | `true` when settled by user confirmation |
+| `nearbyLandmarks` | `one` (when visible) | Up to `3` physically visible landmarks near the settled place (`name`, `location`, `distanceM`, `bearingDeg`, `direction`, `visibility`, `reasons`, optional `historic`); omitted when none are visible |
 | `category` | `none` | The requested category when none was found |
 | `evidence` | Always | Structured audit trail for logging and debugging (never read to the user) |
 | `state` | Always | Signed conversation state to send on the next turn |

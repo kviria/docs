@@ -6,7 +6,6 @@ icon: layers
 
 ```text Endpoint
 POST https://api.kviria.com/v1/batch
-Authorization: Bearer kvr_...
 Content-Type: application/json
 Max body: 16 KB
 MCP tool: kviria_batch
@@ -43,7 +42,6 @@ Every call charges `1` credit per `3` requested items and candidates (`1` to `5`
     ```bash cURL
     curl -X POST "https://api.kviria.com/v1/batch" \
       -H "Content-Type: application/json" \
-      -H "Authorization: Bearer $KVIRIA_KEY" \
       -d '{
         "mode": "sequence",
         "area": "Midtown, New York, NY",
@@ -106,7 +104,6 @@ Every call charges `1` credit per `3` requested items and candidates (`1` to `5`
     ```bash cURL
     curl -X POST "https://api.kviria.com/v1/batch" \
       -H "Content-Type: application/json" \
-      -H "Authorization: Bearer $KVIRIA_KEY" \
       -d '{
         "mode": "meet",
         "area": "Manhattan, NY",

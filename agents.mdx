@@ -4,7 +4,7 @@ description: Connect voice agents, autonomous web agents, MCP clients, and HTTP 
 icon: bot
 ---
 
-Kviria gives any AI agent structured US location facts over HTTP and MCP (`3.1.0`), with `600` free credits per day and `60` requests per minute. Every response is data only; your agent writes or speaks the reply.
+Kviria gives any AI agent structured US location facts over HTTP and MCP (`3.2.0`), with no API key or signup required, `600` free credits per day, and `60` requests per minute per network. Every response is data only; your agent writes or speaks the reply.
 
 - **Plain-text / Markdown agent guide:** [kviria.com/setup.md](https://kviria.com/setup.md)
 - **Full wire contract and system prompt:** [kviria.com/skill.md](https://kviria.com/skill.md)
@@ -15,11 +15,11 @@ Kviria gives any AI agent structured US location facts over HTTP and MCP (`3.1.0
 
 Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance for natural speech, and concise spoken disambiguation.
 
-- **Fastest setup (Streamable HTTP MCP):** Connect directly to `https://api.kviria.com/mcp` with `Authorization: Bearer $KVIRIA_KEY`. See step-by-step setup tabs for **Vapi**, **Retell AI**, **ElevenLabs**, and **LiveKit** in [Voice platforms](/voice).
+- **Fastest setup (Streamable HTTP MCP):** Connect directly to `https://api.kviria.com/mcp` with no authentication headers. See step-by-step setup tabs for **Vapi**, **Retell AI**, **ElevenLabs**, and **LiveKit** in [Voice platforms](/voice).
 - **Direct HTTP option:** Expose a single tool calling `POST https://api.kviria.com/v1/agent` with a concise natural-language `query` and optional `anchor` (when GPS is available) or `area` (when targeting another city or neighborhood).
 
 1. Store the returned opaque `state` string in the active call session (`""` on turn 1, overwrite after every response, reset to `""` on `invalid_state`).
-2. Keep `Authorization: Bearer $KVIRIA_KEY` in the request header (`x-kviria-agent` is optional and defaults to `"direct"` on `/v1/agent`, `"profile"` on `/v1/profile`, and `"batch"` on `/v1/batch`).
+2. No `Authorization` header is needed (`x-kviria-agent` is optional and defaults to `"direct"` on `/v1/agent`, `"profile"` on `/v1/profile`, and `"batch"` on `/v1/batch`).
 3. Kviria handles spoken places, street addresses, intersections, residential and apartment buildings, and nationwide transit stops. Pass the caller's GPS coordinates in `anchor: { lat, lng }` whenever the device provides them, or pass `area` when the caller asks about a different city or neighborhood.
 
 ```json Voice tool definition
@@ -55,11 +55,10 @@ Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance
 Every discovery manifest and Markdown contract on `kviria.com` is public over HTTPS with `Access-Control-Allow-Origin: *`:
 
 - Fetch [kviria.com/setup.md](https://kviria.com/setup.md) and [kviria.com/skill.md](https://kviria.com/skill.md) for the complete calling rules.
-- Ask the human once to mint a free `KVIRIA_KEY` at [api.kviria.com/key](https://api.kviria.com/key) or approve one-click OAuth at `https://api.kviria.com/mcp`. Do not attempt to automate the human verification step on `/key`.
-- Check key validity and remaining daily credits for `0` credits with `GET https://api.kviria.com/v1/account`.
+- Call `https://api.kviria.com/mcp` or the HTTP endpoints directly with zero authentication and open CORS (`Access-Control-Allow-Origin: *`).
 - Send unified `query` or `anchor` inputs across all three tools: [`POST /v1/agent`](/api/agent) (including inline decimal coordinates in `query`), [`POST /v1/profile`](/api/profile), and [`POST /v1/batch`](/api/batch).
 
 ## MCP and HTTP tool-calling SDKs
 
-- **MCP clients:** Connect to `https://api.kviria.com/mcp` over Streamable HTTP (OAuth 2.1 PKCE or Bearer key) to register `kviria`, `kviria_profile`, and `kviria_batch`. See [MCP server](/api/mcp).
+- **MCP clients:** Connect to `https://api.kviria.com/mcp` over Streamable HTTP (no authentication required) to register `kviria`, `kviria_profile`, and `kviria_batch`. See [MCP server](/api/mcp).
 - **HTTP and SDKs:** Import [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json) or follow [Quickstart](/quickstart) to call `/v1/agent`, `/v1/profile`, and `/v1/batch` directly.

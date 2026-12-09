@@ -13,7 +13,7 @@ Every endpoint and MCP tool returns structured JSON facts only; your agent speak
     Connect via MCP or send your first HTTP call in two minutes.
   </Card>
   <Card title="MCP server" icon="plug" href="/api/mcp">
-    Streamable HTTP MCP server with one-click OAuth or API key auth.
+    Streamable HTTP MCP server (`3.2.0`) with zero authentication required.
   </Card>
   <Card title="Agent endpoint (kviria)" icon="terminal" href="/api/agent">
     Single-turn and multi-turn place, address, apartment, transit stop, and corner resolution at `POST /v1/agent`.
@@ -25,7 +25,7 @@ Every endpoint and MCP tool returns structured JSON facts only; your agent speak
     Multi-stop grounding, walking sequences, and fair meeting points at `POST /v1/batch`.
   </Card>
   <Card title="Rate limits and errors" icon="gauge" href="/api/limits">
-    Free quotas (`600` credits/day), credit weights (`1` to `5`), `GET /v1/account`, and error codes.
+    Free quotas (`600` credits/day, `60` req/min), credit weights (`1` to `5`), and error codes.
   </Card>
 </CardGroup>
 
@@ -102,7 +102,7 @@ Every `/v1/agent` turn returns one `decision` and a new `state`:
     Authoritative JSON Schema for `kviria` tool calling and MCP.
   </Card>
   <Card title="openapi.json" icon="globe" href="https://api.kviria.com/openapi.json">
-    OpenAPI 3.1 specification covering `/v1/agent`, `/v1/profile`, `/v1/batch`, and `/v1/account`.
+    OpenAPI 3.1 specification covering `/v1/agent`, `/v1/profile`, and `/v1/batch`.
   </Card>
   <Card title="For agents (setup.md)" icon="bot" href="https://kviria.com/setup.md">
     Single plain-text / Markdown guide for voice, autonomous web, MCP, and HTTP agents.

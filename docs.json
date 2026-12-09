@@ -35,8 +35,8 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Get API Key",
-      "href": "https://api.kviria.com/key"
+      "label": "MCP server",
+      "href": "/api/mcp"
     }
   },
   "errors": {
@@ -101,8 +101,8 @@
             "href": "https://kviria.com"
           },
           {
-            "label": "Get API Key",
-            "href": "https://api.kviria.com/key"
+            "label": "MCP server",
+            "href": "https://docs.kviria.com/api/mcp"
           },
           {
             "label": "For agents",

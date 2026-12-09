@@ -5,15 +5,15 @@ icon: rocket
 ---
 
 <Steps>
-  <Step title="Connect or get a key">
+  <Step title="Connect directly (no API key required)">
     <Tabs>
-      <Tab title="MCP (One-click OAuth)">
-        No key or password is required for OAuth MCP clients. Add `https://api.kviria.com/mcp` and click **Allow** on the connect page to expose `kviria`, `kviria_profile`, and `kviria_batch`. See [For agents](/agents) and [MCP server](/api/mcp).
+      <Tab title="MCP (Streamable HTTP)">
+        No API key, OAuth login, or signup is required. Point any Streamable HTTP MCP client at `https://api.kviria.com/mcp` (authentication: none) to expose `kviria`, `kviria_profile`, and `kviria_batch`. See [For agents](/agents) and [MCP server](/api/mcp).
       </Tab>
-      <Tab title="HTTP API (Key)">
-        Open [api.kviria.com/key](https://api.kviria.com/key) and click **Create a key**. Copy the `kvr_...` key (shown once).
+      <Tab title="HTTP API">
+        Call `https://api.kviria.com/v1/agent`, `/v1/profile`, or `/v1/batch` directly with `Content-Type: application/json` and no `Authorization` header.
 
-        Every account includes `600` free credits per day (`1` credit for `/v1/agent`, `1` to `5` credits for `/v1/profile` and `/v1/batch`) and `60` requests per minute. See [Rate limits and errors](/api/limits).
+        Every network gets `600` free credits per day (`1` credit for `/v1/agent`, `1` to `5` credits for `/v1/profile` and `/v1/batch`) and `60` requests per minute across HTTP and MCP. See [Rate limits and errors](/api/limits).
       </Tab>
     </Tabs>
   </Step>
@@ -25,7 +25,6 @@ icon: rocket
     ```bash cURL
     curl -X POST "https://api.kviria.com/v1/agent" \
       -H "Content-Type: application/json" \
-      -H "Authorization: Bearer $KVIRIA_KEY" \
       -d '{
         "query": "a cafe in Williamsburg, Brooklyn",
         "state": ""
@@ -42,7 +41,6 @@ icon: rocket
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.KVIRIA_KEY}`,
         },
         body: JSON.stringify({
           query,
@@ -55,7 +53,6 @@ icon: rocket
     ```
 
     ```python Python
-    import os
     import requests
 
     def ask_kviria(query: str, state: str = "", anchor: dict | None = None) -> dict:
@@ -64,7 +61,6 @@ icon: rocket
             body["anchor"] = anchor
         res = requests.post(
             "https://api.kviria.com/v1/agent",
-            headers={"Authorization": f"Bearer {os.environ['KVIRIA_KEY']}"},
             json=body,
             timeout=20,
         )
@@ -117,7 +113,6 @@ icon: rocket
     ```bash cURL
     curl -X POST "https://api.kviria.com/v1/agent" \
       -H "Content-Type: application/json" \
-      -H "Authorization: Bearer $KVIRIA_KEY" \
       -d '{
         "query": "the first one",
         "state": "AXbU2v9QmZ3k8sJt0LrE4wHn7cYq1pKf6gNa5oTd"

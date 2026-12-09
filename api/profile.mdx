@@ -6,7 +6,6 @@ icon: map-pin
 
 ```text Endpoint
 POST https://api.kviria.com/v1/profile
-Authorization: Bearer kvr_...
 Content-Type: application/json
 Max body: 16 KB
 MCP tool: kviria_profile
@@ -31,7 +30,6 @@ Every call charges `1` credit per requested location (`1` to `5` credits). See [
 ```bash cURL
 curl -X POST "https://api.kviria.com/v1/profile" \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $KVIRIA_KEY" \
   -d '{
     "locations": [
       {

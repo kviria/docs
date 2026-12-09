@@ -4,6 +4,15 @@ description: Product updates and contract changes in Kviria.
 icon: history
 ---
 
+<Update label="December 9, 2026">
+  Kviria `3.2.0` removes API keys and OAuth login across the entire HTTP API and remote MCP server, adds instant MCP server card discovery, and unifies fair-use quotas across HTTP and MCP.
+
+  - **Zero-auth API and MCP (`3.2.0`):** `POST /v1/agent`, `POST /v1/profile`, `POST /v1/batch`, and `POST /mcp` now answer directly with no API key, OAuth flow, or signup required. Legacy `Authorization` headers are silently accepted so existing integrations keep working without changes.
+  - **Retired auth endpoints:** `/key`, `/v1/account`, `/authorize`, `/oauth/*`, and `/.well-known/oauth-*` have been removed and now return clean `404` JSON.
+  - **Unified fair-use limits & open CORS:** Every network gets `600` free credits per UTC day and `60` requests per minute across HTTP and MCP (`initialize` and `tools/list` use `0` daily credits), with open CORS (`Access-Control-Allow-Origin: *`) enabled on all public API, MCP, and discovery endpoints.
+  - **MCP Server Card discovery:** Published machine-readable MCP server metadata at `https://api.kviria.com/mcp/server-card` (`application/mcp-server-card+json`) alongside `https://kviria.com/.well-known/mcp/server-card.json` and keyless `com.kviria/kviria@3.2.0` registry metadata.
+</Update>
+
 <Update label="December 8, 2026">
   Kviria `3.1.0` adds street-level sightlines, visible landmarks, and physical surroundings across all three tools, updates the remote MCP server to `3.1.0`, and adds a 2D sightline overlay to the live demo map on [kviria.com](https://kviria.com).
 

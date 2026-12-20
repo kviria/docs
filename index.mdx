@@ -88,7 +88,7 @@ Every `200 OK` response from `POST /v1/query` uses one uniform shape with a `sta
 | `status` | `places` | `reason` | Your agent's move |
 |---|---|---|---|
 | `ok` | `>= 1` (or `>= 0` on observer-only context calls) | Omitted | Answer strictly from `places[]` and `context` |
-| `ambiguous` | `[]` | Required (for example `ambiguous_area`, `ambiguous_place`, `heading_required`) | Relay `options[]` (up to 3 short choices) or ask for compass `heading`; retry with exact `area` or `location` |
+| `ambiguous` | `[]` | Required (`ambiguous_area`, `ambiguous_place`, `heading_required`, `ill_posed_side`, `ill_posed_median`, `ill_posed_on_line`) | Relay `options[]` (up to 3 short choices), ask for compass `heading`, or ask the user to step off the centerline/median; retry with exact `area` or `location` |
 | `empty` | `[]` | Required (`no_matches`, `out_of_range`, `street_unknown`, `no_intersection`) | State clearly what could not be found and ask for another street, neighborhood, or city |
 | `out_of_coverage` | `[]` | Required (`outside_us`, `area_not_built`) | Report plainly that the location is outside US coverage |
 

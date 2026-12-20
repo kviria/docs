@@ -24,7 +24,7 @@ Send a flat JSON object (`additionalProperties: false`) with at least one of `qu
 | Field | Type | Constraints | Description |
 |---|---|---|---|
 | `query` | string | Optional (`1` to `500` chars) | US location query: place name, category, street address, intersection, transit stop, directional question (`"coffee on my right"`, `"what is in front of me"`), or street relation (`"across from ..."`, `"next to ..."`). Keep place, street, address, and area names verbatim; strip conversational filler. |
-| `location` | `{ lat, lng }` | Optional (finite WGS 84 `lat [-90, 90]`, `lng [-180, 180]`) | Observer or reference point. Required unless `query` names a US area/address or `area` is supplied. |
+| `location` | `{ lat, lng }` | Optional (finite WGS-84 `lat [-90, 90]`, `lng [-180, 180]`) | Observer or reference point. Required unless `query` names a US area/address or `area` is supplied. |
 | `heading` | number | Optional (`0` to `360`; `360` wraps to `0`) | Compass heading in degrees clockwise from true North (`0` = North, `90` = East, `180` = South, `270` = West). Required for egocentric directions (`ahead`, `left`, `right`, `behind`). |
 | `area` | string | Optional (`1` to `120` chars) | Explicit US city, borough, neighborhood, or ZIP (`"SoHo, NYC"`, `"Austin, TX"`). When sent together with `location`, explicit `area` (or an area named inside `query`) takes precedence as the search scope. |
 | `radiusM` | integer | Optional (`50` to `2000`, default `500`) | Search radius in meters around `location`. |
@@ -42,10 +42,10 @@ Every `200 OK` response is uniform and `null`-free (unavailable optional fields 
 | Field | Present on | Description |
 |---|---|---|
 | `status` | Always | `"ok"`, `"ambiguous"`, `"empty"`, or `"out_of_coverage"` |
-| `reason` | Non-`ok` | Typed reason: `ambiguous_area`, `ambiguous_place`, `heading_required`, `ill_posed_side`, `ill_posed_median`, `ill_posed_on_line`, `no_matches`, `out_of_range`, `street_unknown`, `no_intersection`, `outside_us`, `area_not_built` |
+| `reason` | Non-`ok` | Typed reason: on `ambiguous`: `ambiguous_area`, `ambiguous_place`, `heading_required`, `ill_posed_side` (observer on a street centerline), `ill_posed_median` (inside a divided median), `ill_posed_on_line` (on a loop/plaza boundary); on `empty`: `no_matches`, `out_of_range`, `street_unknown`, `no_intersection`; on `out_of_coverage`: `outside_us`, `area_not_built` |
 | `origin` | When resolved | `{ lat, lng, kind, label? }` where `kind` is `"caller"`, `"place"`, or `"area"` |
 | `area` | When resolved | Enclosing administrative division `{ id, name, level, parent, region }` (`level`: `state`, `city`, `borough`, `neighborhood`) |
-| `places` | Always | Array of grounded `V4Place` objects (always `[]` when `status` is not `"ok"`) |
+| `places` | Always | Array of grounded place objects (see [`places[]` fields](#places-fields); always `[]` when `status` is not `"ok"`) |
 | `options` | `ambiguous` (when choices exist) | Reusable disambiguation choices `{ label, kind, area?, location? }` (`kind`: `area`, `place`, `intersection`) |
 | `context` | Per `context` trigger matrix | Physical street, block, sightline visibility, visible landmarks, edges, nodes, transit, terrain, and demographics |
 | `evidence` | HTTP `?debug=1` only | Structured gate audit trail (`test`, `result`, `reasonCode`, optional `detail`) |
@@ -83,8 +83,8 @@ When attached, `context` contains factual street-level layers (subfields with no
 - `block`: `radiusM` (`250`), `doorsTotal`, `residentialShare`, `buildingsTotal`, `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
 - `visibility`: `openness250m` (`0..1`), `maxSightlineM`.
 - `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, `visibility`, optional `heightM`, optional `historicTier`: `"listed" | "national_landmark"`, optional plain `reasons[]`).
-- `edges[]`: nearby physical boundaries (`waterfront`, `river`, `rail_corridor`, `expressway`, `park_edge`, `cliff_slope`).
-- `nodes[]`: nearby urban nodes (`transit_hub`, `civic_plaza`, `major_junction`, `park_square`, `bridge_head`); omitted when empty.
+- `edges[]`: nearby physical boundaries (`type`: `waterfront | river | rail_corridor | expressway | park_edge | cliff_slope`, optional `name`, `distanceM`, `bearingDeg`, `compass`).
+- `nodes[]`: nearby urban nodes (`type`: `transit_hub | civic_plaza | major_junction | park_square | bridge_head`, optional `name`, `distanceM`, `bearingDeg`, `compass`); omitted when empty.
 - `transit`: `count250m`, `count500m`, optional `nearest` (`{ name, distanceM, walkM?, category? }`).
 - `terrain`: `elevationM`, `slopePct`, `relief250mM` (omitted when no elevation coverage exists).
 - `demographics`: `vintage`, `population`, `populationDensityPerKm2`, `medianHouseholdIncomeUsd`, `medianGrossRentUsd`, `renterShare`, `medianYearBuilt`, `medianAge`, `commute` (`carShare`, `transitShare`, `walkShare`, `bikeShare`, `workFromHomeShare`).

@@ -19,7 +19,7 @@ Kviria is free to use with no API key, account, payment option, or balance. Flat
 
 ## Rate-limit headers and backoff
 
-When a request receives `429`, Kviria includes a `Retry-After` header with the number of seconds to wait before retrying. Daily quota responses (`daily_quota_exceeded`) also include `limit` and `retryAfterSec` in the JSON body.
+When a request receives `429 rate_limited`, `429 daily_quota_exceeded`, or `503 service_busy`, Kviria includes a `Retry-After` header with the number of seconds to wait before retrying. Daily quota responses (`daily_quota_exceeded`) also include `limit` and `retryAfterSec` in the JSON body. (`429 query_too_complex` is a per-request complexity refusal and does not carry `Retry-After`.)
 
 Never retry in a tight loop. Wait for `Retry-After` seconds before sending the next request.
 
@@ -34,8 +34,8 @@ Never retry in a tight loop. Wait for `Retry-After` seconds before sending the n
 | `413` | `payload_too_large` | Keep request body under `16 KB` (`64 KB` on `/mcp`) |
 | `429` | `rate_limited` | Wait for `Retry-After` seconds (`60` requests/min limit) |
 | `429` | `daily_quota_exceeded` | Daily `600`-request limit reached; wait until `00:00 UTC` (`Retry-After`) |
-| `429` | `query_too_complex` | Narrow the search area or `radiusM` and retry |
-| `429` | `service_busy` | Service is experiencing heavy demand; wait for `Retry-After` seconds and retry |
+| `429` | `query_too_complex` | Narrow the search area, `radiusM`, or `limit` and retry |
+| `503` | `service_busy` | Service is experiencing heavy demand; wait for `Retry-After` seconds and retry |
 | `500` | `Server Error` | Retry after a short pause |
 
 ## Support and policies

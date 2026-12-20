@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Connect Kviria to your agent in two minutes via MCP or HTTP.
+description: Connect Kviria 4.0 to your agent in two minutes via MCP or HTTP.
 icon: rocket
 ---
 
@@ -8,45 +8,44 @@ icon: rocket
   <Step title="Connect directly (no API key required)">
     <Tabs>
       <Tab title="MCP (Streamable HTTP)">
-        No API key, OAuth login, or signup is required. Point any Streamable HTTP MCP client at `https://api.kviria.com/mcp` (authentication: none) to expose `kviria`, `kviria_profile`, and `kviria_batch`. See [For agents](/agents) and [MCP server](/api/mcp).
+        No API key, OAuth login, or signup is required. Point any Streamable HTTP MCP client at `https://api.kviria.com/mcp` (authentication: none) to expose Kviria's single stateless read-only tool `kviria` (`v4.0.0`). See [For agents](/agents) and [MCP server](/api/mcp).
       </Tab>
       <Tab title="HTTP API">
-        Call `https://api.kviria.com/v1/agent`, `/v1/profile`, or `/v1/batch` directly with `Content-Type: application/json` and no `Authorization` header.
+        Call `POST https://api.kviria.com/v1/query` directly with `Content-Type: application/json` and no `Authorization` header.
 
-        Every network gets `600` free credits per day (`1` credit for `/v1/agent`, `1` to `5` credits for `/v1/profile` and `/v1/batch`) and `60` requests per minute across HTTP and MCP. See [Rate limits and errors](/api/limits).
+        Every network gets a flat `600` free requests per UTC day and `60` requests per minute across HTTP and MCP. See [Rate limits and errors](/api/limits).
       </Tab>
     </Tabs>
   </Step>
 
   <Step title="Send Turn 1 (area search without a GPS pin)">
-    Send a concise natural-language `query`. Save the returned `state` for the next turn.
+    Send a concise `query` and `area`. Every returned place carries exact coordinates for stateless follow-ups.
 
     <CodeGroup>
     ```bash cURL
-    curl -X POST "https://api.kviria.com/v1/agent" \
+    curl -X POST "https://api.kviria.com/v1/query" \
       -H "Content-Type: application/json" \
       -d '{
-        "query": "a cafe in Williamsburg, Brooklyn",
-        "state": ""
+        "query": "cafes",
+        "area": "SoHo, NYC",
+        "limit": 3
       }'
     ```
 
     ```typescript TypeScript
-    async function askKviria(
-      query: string,
-      state = "",
-      anchor?: { lat: number; lng: number },
-    ) {
-      const res = await fetch("https://api.kviria.com/v1/agent", {
+    async function queryKviria(body: {
+      query?: string;
+      location?: { lat: number; lng: number };
+      heading?: number;
+      area?: string;
+      radiusM?: number;
+      limit?: number;
+      context?: boolean;
+    }) {
+      const res = await fetch("https://api.kviria.com/v1/query", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          query,
-          state,
-          ...(anchor ? { anchor } : {}),
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
       });
       return res.json();
     }
@@ -55,12 +54,9 @@ icon: rocket
     ```python Python
     import requests
 
-    def ask_kviria(query: str, state: str = "", anchor: dict | None = None) -> dict:
-        body = {"query": query, "state": state}
-        if anchor is not None:
-            body["anchor"] = anchor
+    def query_kviria(body: dict) -> dict:
         res = requests.post(
-            "https://api.kviria.com/v1/agent",
+            "https://api.kviria.com/v1/query",
             json=body,
             timeout=20,
         )
@@ -68,86 +64,127 @@ icon: rocket
     ```
     </CodeGroup>
 
-    Trimmed response (`decision: "many"`):
+    Trimmed response (`origin.kind: "area"`, so synthetic distances from the user are omitted):
 
     ```json Response
     {
-      "decision": "many",
-      "distinguishBy": "street",
-      "candidates": [
+      "status": "ok",
+      "origin": {
+        "lat": 40.7226543,
+        "lng": -73.9971886,
+        "kind": "area",
+        "label": "SoHo"
+      },
+      "area": {
+        "id": "a5dfb42b-07ff-43db-9463-c4eedd5864e6",
+        "name": "SoHo",
+        "level": "neighborhood",
+        "region": "US-NY",
+        "parent": ["New York", "New York", "Manhattan"]
+      },
+      "places": [
         {
-          "gers": "08f2a100d8cb5d1a0390a5e1b5c6d701",
-          "name": "Devocion",
+          "id": "9ee72755-de13-42f6-9ce3-96267aea323b",
+          "kind": "place",
+          "name": "Iconic Cafe",
           "category": "cafe",
-          "confidence": 0.96,
-          "location": { "lat": 40.71602, "lng": -73.96134 },
-          "address": { "number": "69", "street": "Grand St" }
+          "location": { "lat": 40.7226543, "lng": -73.9971886 },
+          "address": { "number": "238", "street": "Lafayette St" },
+          "heightM": 3.5
         },
         {
-          "gers": "08f2a100d8cb5d1a0390a5e1b5c6d702",
-          "name": "Oslo Coffee Roasters",
-          "category": "cafe",
-          "confidence": 0.95,
-          "location": { "lat": 40.71645, "lng": -73.95891 },
-          "address": { "number": "133", "street": "Roebling St" }
+          "id": "98a96b71-5d38-4a1a-bfa1-121a66ab8436",
+          "kind": "place",
+          "name": "Blank Street Coffee",
+          "category": "coffee_shop",
+          "location": { "lat": 40.7224998, "lng": -73.9972382 },
+          "address": { "number": "63", "street": "Spring Street" },
+          "heightM": 16.7,
+          "relation": {
+            "bearingDeg": 194,
+            "compass": "south",
+            "corner": ["Spring St", "Lafayette Street"],
+            "nextTo": ["Variazioni"],
+            "sameBuilding": ["The Green Room by Blank Street"]
+          }
         }
-      ],
-      "area": {
-        "id": "area-williamsburg-ny",
-        "name": "Williamsburg",
-        "level": "neighborhood",
-        "parent": ["New York", "New York", "Brooklyn"],
-        "region": "US-NY"
-      },
-      "evidence": [
-        { "test": "area", "result": "pass", "reasonCode": "area_resolved" }
-      ],
-      "state": "AXbU2v9QmZ3k8sJt0LrE4wHn7cYq1pKf6gNa5oTd"
+      ]
     }
     ```
   </Step>
 
-  <Step title="Send Turn 2 (pick an option using state)">
-    Pass the user's answer back with the returned `state`:
+  <Step title="Send Turn 2 (stateless follow-up using location)">
+    Pass the chosen place's `location` directly in your next request. No state token is needed:
 
     ```bash cURL
-    curl -X POST "https://api.kviria.com/v1/agent" \
+    curl -X POST "https://api.kviria.com/v1/query" \
       -H "Content-Type: application/json" \
       -d '{
-        "query": "the first one",
-        "state": "AXbU2v9QmZ3k8sJt0LrE4wHn7cYq1pKf6gNa5oTd"
+        "query": "across from Blank Street Coffee",
+        "location": { "lat": 40.7224998, "lng": -73.9972382 }
       }'
     ```
 
-    Trimmed response (`decision: "one"`):
+    Trimmed response (`origin.kind: "place"`, with `distanceM`, `walkM`, `streetSide`, and `acrossStreet`):
 
     ```json Response
     {
-      "decision": "one",
-      "target": {
-        "gers": "08f2a100d8cb5d1a0390a5e1b5c6d701",
-        "name": "Devocion",
-        "category": "cafe",
-        "confidence": 0.96,
-        "location": { "lat": 40.71602, "lng": -73.96134 },
-        "address": { "number": "69", "street": "Grand St" }
+      "status": "ok",
+      "origin": {
+        "lat": 40.7224526,
+        "lng": -73.9972539,
+        "kind": "place"
       },
-      "anchor": { "lat": 40.71602, "lng": -73.96134 },
-      "evidence": [
-        { "test": "resolve_decision", "result": "pass", "reasonCode": "single_survivor" }
-      ],
-      "state": "BYcV3w0RnA4l9tKu1MsF5xIo8dZr2qLg7hOb6pUe"
+      "places": [
+        {
+          "id": "3ebe984d-0d1d-4b28-b7f5-374b99a6e16e",
+          "kind": "place",
+          "name": "Spring Street Natural Rest",
+          "category": "lodging",
+          "location": { "lat": 40.7222614, "lng": -73.9974327 },
+          "address": { "number": "62", "street": "Spring St" },
+          "distanceM": 26,
+          "walkM": 69,
+          "heightM": 21.2,
+          "relation": {
+            "bearingDeg": 215,
+            "compass": "southwest",
+            "corner": ["Spring St", "Cleveland Place", "Lafayette Street"],
+            "nextTo": ["Minerva Durham's Spring Studio"],
+            "streetSide": "across",
+            "acrossStreet": "Spring St"
+          }
+        },
+        {
+          "id": "c31ac2ed-3cdc-437e-9526-aedbace0b243",
+          "kind": "place",
+          "name": "Mimi's Frozen Yogurt",
+          "category": "frozen_yogurt_shop",
+          "location": { "lat": 40.7223797, "lng": -73.9968872 },
+          "address": { "number": "231", "street": "Lafayette St" },
+          "distanceM": 32,
+          "walkM": 65,
+          "heightM": 16.6,
+          "relation": {
+            "bearingDeg": 105,
+            "compass": "east",
+            "corner": ["Lafayette St", "Spring Street"],
+            "streetSide": "across",
+            "acrossStreet": "Lafayette Street"
+          }
+        }
+      ]
     }
     ```
 
     <Note>
-      When you already have the user's GPS coordinate, include `"anchor": { "lat": 40.7484, "lng": -73.9857 }` on the first turn instead of an area name, and omit `anchor` on follow-up turns unless the user moves.
+      Pass `heading` (`0..360` degrees clockwise from North) when asking directional questions such as `"coffee on my right"` or `"what is in front of me"`. If `heading` is omitted on an egocentric query, Kviria honestly returns `status: "ambiguous"` with `reason: "heading_required"` instead of guessing North.
     </Note>
   </Step>
 
-  <Step title="Profile locations or sequence multi-stop visits">
-    - Use [`POST /v1/profile`](/api/profile) (`kviria_profile`) to audit street class, arterial distance, building context, walking amenities, neighborhood demographics, bare-earth terrain, visible landmarks and sightlines, and location claims across `1` to `5` US places in one call.
-    - Use [`POST /v1/batch`](/api/batch) (`kviria_batch`) to ground a list of `2` to `15` stops, order a walking itinerary, or compute a fair meeting point for `2` to `5` people.
-    - Load the agent system prompt from [kviria.com/skill.md](https://kviria.com/skill.md) and schemas from [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json).
+  <Step title="Inspect sightlines and full block context">
+    - Pass `"context": true` alongside any `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block geometry, sightlines, visible landmarks, edges, nodes, transit counts, terrain elevation/slope, and US Census block-group demographics.
+    - Append `?debug=1` to `POST /v1/query?debug=1` over HTTP when you want the structured audit trail in `evidence[]`.
+    - Explore the full schema in [Query endpoint](/api/query), [kviria.com/skill.md](https://kviria.com/skill.md), and [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json).
   </Step>
 </Steps>

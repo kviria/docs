@@ -1,18 +1,18 @@
 ---
 title: Voice platforms
-description: Connect Vapi, Retell AI, ElevenLabs, and LiveKit to Kviria in under a minute over Streamable HTTP MCP with no API key required.
+description: Connect Vapi, Retell AI, ElevenLabs, and LiveKit to Kviria 4.0 in under a minute over Streamable HTTP MCP with no API key required.
 icon: phone
 ---
 
-Connect any voice or realtime audio platform directly to Kviria's Streamable HTTP MCP endpoint (`https://api.kviria.com/mcp`) with no API key, login, or auth header (`600` credits/day, `60` requests/min per network, no credit card required). Typical single-turn US lookups return in under `500` ms.
+Connect any voice or realtime audio platform directly to Kviria's Streamable HTTP MCP endpoint (`https://api.kviria.com/mcp`) with no API key, login, or auth header (flat `600` requests/day, `60` requests/min per network, no payment option and no balance). Typical US lookups return in under `500` ms.
 
 - **MCP Server URL:** `https://api.kviria.com/mcp`
 - **Transport:** Streamable HTTP (stateless `POST`)
 - **Authentication:** None required (leave credentials and auth headers empty)
-- **Tools exposed:** `kviria`, `kviria_profile`, `kviria_batch` (all read-only)
+- **Tool exposed:** `kviria` (`v4.0.0`, single stateless read-only tool, handshake under `6 KB`)
 
 <Note>
-**Zero-auth headless voice calls:** Voice servers run headless mid-call without browser prompts or token refreshes. Kviria's MCP server accepts direct unauthenticated Streamable HTTP calls out of the box with zero auth overhead.
+**Zero-auth headless voice calls:** Voice servers run headless mid-call without browser prompts, token refreshes, or session state tokens. Kviria's MCP server accepts direct unauthenticated Streamable HTTP calls out of the box with zero auth overhead.
 </Note>
 
 ## Platform setup
@@ -38,7 +38,7 @@ Connect any voice or realtime audio platform directly to Kviria's Streamable HTT
        - **Timeout (ms):** `10000`
        - Leave **Headers** empty.
        - Click **Save**.
-    2. **Enable the tools (required):** Saving the MCP server does not auto-enable its tools. Click **Add Tool** on the `kviria` MCP card, select `kviria`, `kviria_profile`, and `kviria_batch` under **Tool Access Scope**, keep **Execution mode** on `Wait for completion` with **Talk while waiting** and **Play typing sound** unchecked, and click **Save**.
+    2. **Enable the tool (required):** Saving the MCP server does not auto-enable its tool. Click **Add Tool** on the `kviria` MCP card, select `kviria` under **Tool Access Scope**, keep **Execution mode** on `Wait for completion` with **Talk while waiting** and **Play typing sound** unchecked, and click **Save**.
   </Tab>
 
   <Tab title="ElevenLabs">
@@ -50,7 +50,7 @@ Connect any voice or realtime audio platform directly to Kviria's Streamable HTT
        - **Server type:** switch from `SSE` to **Streamable HTTP**
        - **Server URL:** `Type: Value`, `URL: https://api.kviria.com/mcp`
        - Leave **HTTP Headers** empty (no auth header required).
-    4. Under **Tool Approval Mode**, choose **No Approval** (all three Kviria tools are read-only).
+    4. Under **Tool Approval Mode**, choose **No Approval** (`kviria` is read-only and stateless).
     5. Under **Tool Settings**:
        - **Pre-tool speech:** `Off` (prevents repeated *"I'll look that up for you"* filler speech before fast responses)
        - **Interruptions:** `Allow`
@@ -59,7 +59,7 @@ Connect any voice or realtime audio platform directly to Kviria's Streamable HTT
     6. Check **I trust this server**, click **Test Connection**, click **Add Server**, and click **Publish**.
 
     <Tip>
-    **Zero Retention Mode or HIPAA workspaces:** ElevenLabs disables external MCP servers when Zero Retention Mode or HIPAA compliance is active. In those workspaces, configure a **Webhook Tool** pointing to `POST https://api.kviria.com/v1/agent` (no auth header needed), a `query` string parameter, and a `kviria_state` dynamic variable initialized to `""` and updated via response assignments from `state`.
+    **Zero Retention Mode or HIPAA workspaces:** ElevenLabs disables external MCP servers when Zero Retention Mode or HIPAA compliance is active. In those workspaces, configure a stateless **Webhook Tool** pointing to `POST https://api.kviria.com/v1/query` (no auth header or dynamic state variable needed) with `query`, optional `location` (`lat`, `lng`), `heading`, `area`, and `context`.
     </Tip>
   </Tab>
 
@@ -78,13 +78,13 @@ Connect any voice or realtime audio platform directly to Kviria's Streamable HTT
 
 ## Optional voice style lines
 
-Kviria's MCP server sends usage guidance during `initialize`, takes a single concise natural-language `query` across all location turns, and resolves natural spoken follow-ups such as *"what is the next building after that"*, *"left"* / *"right"*, *"across the street"*, and *"I'm facing ..."*.
+Kviria's MCP server sends usage guidance during `initialize`, takes a single stateless tool call (`kviria`) across all location turns, and resolves natural spoken queries such as *"coffee on my right"*, *"what is in front of me"*, *"across the street from ..."*, and *"what is around here?"*.
 
 Most agents work out of the box with no Kviria-specific schema instructions. If your agent starts with a bare default prompt (such as *"You are a helpful assistant."*), adding two short spoken-style lines keeps calls crisp:
 
 ```text Optional voice style lines
-Use Kviria for US places, addresses, streets, nearby spots, residential buildings, and transit stops.
-Answer in 1 or 2 short spoken sentences from Kviria's returned facts only: never read raw coordinates, IDs, or state tokens aloud, and only mention walking distance or direction if the caller shared their location or asked relative to another place.
+Use kviria for US places, addresses, streets, directions, sightlines, transit stops, and block context; pass prior location or area on follow-ups.
+Answer in 1 or 2 short spoken sentences from Kviria's returned facts only: never read raw coordinates or IDs aloud, ask for heading when reason is heading_required, and only mention distance when walkM or distanceM is present.
 ```
 
-For spoken decision phrasing (`one_unconfirmed`, `many`, `unclear`, `none`) and direct HTTP fallback (`POST https://api.kviria.com/v1/agent`), see [For agents](/agents#spoken-phrasing-rules) and [Agent endpoint](/api/agent).
+For spoken status phrasing (`ok`, `ambiguous`, `empty`, `out_of_coverage`) and direct HTTP usage (`POST https://api.kviria.com/v1/query`), see [For agents](/agents#spoken-phrasing-rules) and [Query endpoint](/api/query).

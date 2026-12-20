@@ -4,105 +4,105 @@ description: Location infrastructure for AI to search and reason over places acr
 icon: book-open
 ---
 
-Kviria is location infrastructure for AI to search and reason over places across the United States. It resolves natural-language location requests (*"a cafe across from the bank"*, *"espresso in Williamsburg, Brooklyn"*, *"597 Greene Ave, Brooklyn"*), profiles and compares street-level neighborhood conditions, and sequences multi-stop walking itineraries or fair meeting points.
+Kviria is location infrastructure for AI to search and reason over places across the United States. One stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`) turn a coordinate, compass heading, or natural-language query into grounded places, directional and street-side spatial relations, street-level sightlines, visible landmarks, and physical block context.
 
-Every endpoint and MCP tool returns structured JSON facts only; your agent speaks the reply.
+Every response returns structured JSON facts only; your agent writes or speaks the reply.
 
 <CardGroup cols={2}>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
     Connect via MCP or send your first HTTP call in two minutes.
   </Card>
   <Card title="MCP server" icon="plug" href="/api/mcp">
-    Streamable HTTP MCP server (`3.2.0`) with zero authentication required.
+    Streamable HTTP MCP server (`4.0.0`) with one stateless tool and zero authentication required.
   </Card>
-  <Card title="Agent endpoint (kviria)" icon="terminal" href="/api/agent">
-    Single-turn and multi-turn place, address, apartment, transit stop, and corner resolution at `POST /v1/agent`.
+  <Card title="Query endpoint (kviria)" icon="terminal" href="/api/query">
+    Full request and response schema for `POST /v1/query`: places, spatial frames, sightlines, and block context.
   </Card>
-  <Card title="Profile endpoint (kviria_profile)" icon="map-pin" href="/api/profile">
-    Street class, arterial proximity, building context, walking amenities, demographics, terrain, visible landmarks and sightlines, and side-by-side comparisons at `POST /v1/profile`.
+  <Card title="For agents" icon="bot" href="/agents">
+    Integration patterns for voice agents, autonomous web agents, MCP clients, and SDKs.
   </Card>
-  <Card title="Batch endpoint (kviria_batch)" icon="layers" href="/api/batch">
-    Multi-stop grounding, walking sequences, and fair meeting points at `POST /v1/batch`.
+  <Card title="Voice platforms" icon="phone" href="/voice">
+    Direct Streamable HTTP MCP setup for Vapi, Retell AI, ElevenLabs, and LiveKit.
   </Card>
   <Card title="Rate limits and errors" icon="gauge" href="/api/limits">
-    Free quotas (`600` credits/day, `60` req/min), credit weights (`1` to `5`), and error codes.
+    Flat free quotas (`600` requests/day, `60` req/min), error codes, and migration hints.
   </Card>
 </CardGroup>
 
-## Three tools, one contract
+## One tool, three capabilities
 
-| Tool / Endpoint | Use it when | Credits |
+| Capability | Example inputs to `POST /v1/query` (`kviria`) | What comes back |
 |---|---|---|
-| `kviria` · [`POST /v1/agent`](/api/agent) | Finding a place, address, apartment building, transit stop, or intersection; answering nearby, across-the-street, next-to, or multi-turn follow-ups | `1` credit |
-| `kviria_profile` · [`POST /v1/profile`](/api/profile) | Auditing street frontage, arterial proximity, building context, walkable amenities, neighborhood demographics, bare-earth terrain, visible landmarks and sightlines, and claims across `1` to `5` US locations | `1` credit per location (`1` to `5`) |
-| `kviria_batch` · [`POST /v1/batch`](/api/batch) | Grounding a list of `2` to `15` stops, clustering and ordering a walking itinerary, or finding a fair meeting hub for `2` to `5` people | `1` credit per `3` items and candidates (`1` to `5`) |
+| **Resolve** | `{ "query": "cafes", "area": "SoHo, NYC" }` or `{ "query": "nearest subway station", "location": { "lat": 40.7536, "lng": -73.9832 } }` | Grounded `places[]` (`place`, `transit`, `address`, `intersection`) with exact coordinates, street addresses, walking distance (`walkM`), and building height (`heightM`) |
+| **Frames** | `{ "query": "coffee on my right", "location": { "lat": 25.7782, "lng": -80.1886 }, "heading": 0 }` or `"across from Blank Street Coffee"` | Heading-aware directional cones (`sector`), divided-carriageway street sides (`streetSide`, `acrossStreet`), corners (`corner`), adjacent neighbors (`nextTo`), co-located buildings (`sameBuilding`), physical barriers (`barrier`), and minimal distinguishing facts (`distinguishingFact`) |
+| **Context** | `{ "query": "100 Congress Ave, Austin, TX", "context": true }` or `{ "location": { "lat": 30.2640, "lng": -97.7448 } }` | Street frontage (`street`), `250` m block geometry (`block`), sightline openness (`visibility`), visible landmarks (`landmarks`), physical `edges` and `nodes`, nationwide `transit`, bare-earth `terrain`, and US Census `demographics` |
 
-## How a multi-turn conversation works
+## How stateless multi-turn conversations work
 
-Every `/v1/agent` (`kviria`) call sends a concise natural-language `query` plus the signed `state` from the previous response.
+Kviria `4.0` is strictly stateless. There is no server state token to store or rotate. Because every returned item in `places[]` and `options[]` carries its exact `location` (and `area` when applicable), your agent chains follow-up turns directly:
 
 <Steps>
-  <Step title="Turn 1: Ask">
-    User says: *"a cafe in Williamsburg, Brooklyn"*
+  <Step title="Turn 1: Browse an area">
+    User says: *"cafes in SoHo, NYC"*
 
     ```json Request
     {
-      "query": "a cafe in Williamsburg, Brooklyn",
-      "state": ""
+      "query": "cafes",
+      "area": "SoHo, NYC",
+      "limit": 3
     }
     ```
 
-    Kviria returns `decision: "many"` with matching places, `distinguishBy: "street"`, and a signed `state`.
+    Kviria returns `status: "ok"` with grounded cafes including `Blank Street Coffee` at `63 Spring Street` (`location: { "lat": 40.7225, "lng": -73.9972 }`).
   </Step>
-  <Step title="Turn 2: Pick">
-    User says: *"the first one"*
+  <Step title="Turn 2: Ask a spatial relation">
+    User says: *"what is across the street from Blank Street Coffee?"*
 
     ```json Request
     {
-      "query": "the first one",
-      "state": "<STATE_1>"
+      "query": "across from Blank Street Coffee",
+      "location": { "lat": 40.7225, "lng": -73.9972 }
     }
     ```
 
-    Kviria returns `decision: "one"` with `Devocion`, `69 Grand St`, its coordinate `{ lat, lng }`, and a new `state`.
+    Kviria anchors on `Blank Street Coffee` (`origin.kind: "place"`) and returns facing places across `Spring St` and `Lafayette Street` with `relation.streetSide: "across"` and `relation.acrossStreet`.
   </Step>
-  <Step title="Turn 3: Follow up">
-    User says: *"what is across the street from it?"*
+  <Step title="Turn 3: Inspect the block">
+    User says: *"what is the neighborhood like right there?"*
 
     ```json Request
     {
-      "query": "what is across the street from it?",
-      "state": "<STATE_2>"
+      "location": { "lat": 40.7225, "lng": -73.9972 },
+      "context": true
     }
     ```
 
-    Kviria uses the settled place carried in `state` and returns the places across Grand St.
+    Kviria returns full `context` for that point: street frontage, block density, sightlines, visible landmarks, transit counts, terrain elevation, and block-group demographics.
   </Step>
 </Steps>
 
-## Five decisions (`/v1/agent`)
+## Four response statuses
 
-Every `/v1/agent` turn returns one `decision` and a new `state`:
+Every `200 OK` response from `POST /v1/query` uses one uniform shape with a `status` field:
 
-| Decision | Meaning | Your agent's move |
-|---|---|---|
-| `one` | The place is settled | State the name, distance, and facts from `target` |
-| `one_unconfirmed` | Partial name match (location held until confirmed) | Ask the user to confirm the place (`yes` or `no`) |
-| `many` | Multiple places match | Ask which one using `distinguishBy` (at most 3 options) |
-| `unclear` | Needs clarification, a heading, or an area choice (`areaOptions`) | Ask the question or offer the returned `areaOptions` (up to `3`, or up to `5` for `cluster`) |
-| `none` | Nothing matched in the map data | Tell the user what could not be found and ask for another detail |
+| `status` | `places` | `reason` | Your agent's move |
+|---|---|---|---|
+| `ok` | `>= 1` (or `>= 0` on observer-only context calls) | Omitted | Answer strictly from `places[]` and `context` |
+| `ambiguous` | `[]` | Required (for example `ambiguous_area`, `ambiguous_place`, `heading_required`) | Relay `options[]` (up to 3 short choices) or ask for compass `heading`; retry with exact `area` or `location` |
+| `empty` | `[]` | Required (`no_matches`, `out_of_range`, `street_unknown`, `no_intersection`) | State clearly what could not be found and ask for another street, neighborhood, or city |
+| `out_of_coverage` | `[]` | Required (`outside_us`, `area_not_built`) | Report plainly that the location is outside US coverage |
 
 ## Agent contracts and manifests
 
 <CardGroup cols={2}>
   <Card title="skill.md" icon="file-text" href="https://kviria.com/skill.md">
-    System prompt and caller rules for agents.
+    Compact system prompt and caller rules for agents.
   </Card>
   <Card title="tool-definition.json" icon="braces" href="https://kviria.com/tool-definition.json">
     Authoritative JSON Schema for `kviria` tool calling and MCP.
   </Card>
   <Card title="openapi.json" icon="globe" href="https://api.kviria.com/openapi.json">
-    OpenAPI 3.1 specification covering `/v1/agent`, `/v1/profile`, and `/v1/batch`.
+    OpenAPI 3.1 specification for `POST /v1/query`.
   </Card>
   <Card title="For agents (setup.md)" icon="bot" href="https://kviria.com/setup.md">
     Single plain-text / Markdown guide for voice, autonomous web, MCP, and HTTP agents.

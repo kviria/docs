@@ -1,6 +1,6 @@
 ---
 title: MCP server
-description: Connect Kviria to any MCP client or AI assistant over Streamable HTTP with zero authentication required.
+description: Connect Kviria 4.0 to any MCP client or AI assistant over Streamable HTTP with zero authentication required.
 icon: plug
 ---
 
@@ -8,15 +8,13 @@ icon: plug
 https://api.kviria.com/mcp
 ```
 
-Kviria's Model Context Protocol (MCP) server (`3.2.0`) runs over **Streamable HTTP** with **no authentication required** (no API key, no OAuth flow, no signup) and exposes **three read-only tools** backed by the exact same contracts, limits, and validation as the HTTP API:
+Kviria's Model Context Protocol (MCP) server (`4.0.0`) runs over **Streamable HTTP** with **no authentication required** (no API key, no OAuth flow, no signup) and exposes **one stateless read-only tool** (`kviria`) backed by the exact same contract, limits, and validation as [`POST /v1/query`](/api/query):
 
 | Tool | Equivalent endpoint | What it does |
 |---|---|---|
-| `kviria` | [`POST /v1/agent`](/api/agent) | Resolve a place, address, apartment building, transit stop, or intersection; handle nearby, across, next-to, visible landmarks, and multi-turn follow-ups |
-| `kviria_profile` | [`POST /v1/profile`](/api/profile) | Profile and compare street class, arterial distance, building context, walking amenities, neighborhood demographics, bare-earth terrain, visible landmarks and sightlines, and location claims for `1` to `5` US locations |
-| `kviria_batch` | [`POST /v1/batch`](/api/batch) | Ground `2` to `15` stops, order a walking itinerary, or compute a fair meeting point with nearby landmarks for `2` to `5` people |
+| `kviria` | [`POST /v1/query`](/api/query) | Resolve US places, addresses, intersections, and transit stops; evaluate heading-aware directional cones, street sides, corners, neighbors, barriers, and sightlines; and return full physical block context (`context: true`) |
 
-All three tools advertise read-only MCP tool annotations (`readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`; `idempotentHint: true` on stateless `kviria_profile` and `kviria_batch`, `false` on stateful `kviria`) and return structured JSON content (`structuredContent`) alongside plain JSON text. During `initialize`, the server also returns concise `instructions` so voice and autonomous MCP clients work out of the box with no extra prompt boilerplate.
+`kviria` advertises full stateless read-only MCP tool annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) and returns structured JSON (`structuredContent`) alongside plain JSON text. The entire `initialize` + `tools/list` handshake stays under `6 KB`, and `initialize` includes concise server `instructions` so voice and autonomous clients work out of the box with minimal context overhead.
 
 ## Connect
 
@@ -26,7 +24,7 @@ All three tools advertise read-only MCP tool annotations (`readOnlyHint: true`, 
 
     - **Server URL:** `https://api.kviria.com/mcp`
     - **Transport:** Streamable HTTP (`POST`)
-    - **Authentication:** None (`No auth` — leave headers and credentials empty)
+    - **Authentication:** None (`No auth`; leave headers and credentials empty)
 
     Open CORS (`Access-Control-Allow-Origin: *`) is enabled for browser-based MCP clients and inspectors.
   </Tab>
@@ -47,11 +45,9 @@ All three tools advertise read-only MCP tool annotations (`readOnlyHint: true`, 
   </Tab>
 
   <Tab title="Direct HTTP / SDK">
-    Every MCP tool maps 1:1 to a zero-auth JSON endpoint over HTTPS (`Content-Type: application/json`):
+    The `kviria` MCP tool maps 1:1 to a single zero-auth JSON endpoint over HTTPS (`Content-Type: application/json`):
 
-    - [`POST https://api.kviria.com/v1/agent`](/api/agent) (`kviria`)
-    - [`POST https://api.kviria.com/v1/profile`](/api/profile) (`kviria_profile`)
-    - [`POST https://api.kviria.com/v1/batch`](/api/batch) (`kviria_batch`)
+    - [`POST https://api.kviria.com/v1/query`](/api/query) (`kviria`)
 
     See [Quickstart](/quickstart) for cURL, TypeScript, and Python examples, or [Voice platforms](/voice) for realtime voice integrations.
   </Tab>
@@ -64,8 +60,8 @@ All three tools advertise read-only MCP tool annotations (`readOnlyHint: true`, 
 - Agent onboarding guide: `https://kviria.com/setup.md`
 - Wire contract & system prompt: `https://kviria.com/skill.md`
 - OpenAPI 3.1 specification: `https://api.kviria.com/openapi.json`
-- Official MCP Registry: `com.kviria/kviria` (`3.2.0`)
+- Official MCP Registry: `com.kviria/kviria` (`4.0.0`)
 
 <Note>
-  **Notes for MCP callers:** When calling `kviria`, omit `anchor` on follow-up turns if the user has not moved (never send an empty `anchor: {}` object), and pass the returned `state` string into the next `kviria` call. `kviria_profile` and `kviria_batch` are stateless single-shot tools. MCP requests do not need `x-kviria-agent`, and `initialize` / `tools/list` consume `0` daily credits.
+  **Notes for MCP callers:** Kviria `4.0.0` is strictly stateless. Pass the exact `location` or `area` from prior `places[]` or `options[]` results on follow-up calls. Audit `evidence[]` is intentionally omitted from MCP schemas (available on HTTP via `POST /v1/query?debug=1`). MCP lifecycle calls (`initialize`, `tools/list`) consume `0` daily requests.
 </Note>

@@ -1,61 +1,42 @@
 ---
 title: Rate limits and errors
-description: Free network quotas, credit weights, response headers, error codes, and support.
+description: Flat free network quotas, response headers, error codes, and v3 migration responses.
 icon: gauge
 ---
 
-## Credits and rate limits
+## Free quotas and rate limits
 
-Kviria is free to use with no API key, account, credit card, or payment option. Fair-use limits apply per network across HTTP endpoints and MCP:
+Kviria is free to use with no API key, account, payment option, or balance. Flat fair-use limits apply per network across `POST /v1/query` and `POST /mcp` (1 request = 1 request, with no credit weighting):
 
 | Limit | Allowance | Window | Error code on `429` |
 |---|---|---|---|
-| Daily credits (`/v1/agent`, `/v1/profile`, `/v1/batch`, `/mcp`) | `600` credits | Per UTC day (resets at `00:00 UTC`) | `daily_limit_reached` |
-| Minute requests (`/v1/agent`, `/v1/profile`, `/v1/batch`, `/mcp`) | `60` requests | Per minute | `turn_minute_limit` |
-
-### Credit weight per call
-
-| Endpoint / MCP tool | Credits charged | Range |
-|---|---|---|
-| `POST /v1/agent` (`kviria`) | `1` credit per turn | `1` |
-| `POST /v1/profile` (`kviria_profile`) | `1` credit per requested location | `1` to `5` |
-| `POST /v1/batch` (`kviria_batch`) | `min(5, ceil((items + candidates) / 3))` credits | `1` to `5` |
+| Daily requests (`POST /v1/query`, `POST /mcp`) | `600` requests | Per UTC day (resets at `00:00 UTC`) | `daily_quota_exceeded` |
+| Minute requests (`POST /v1/query`, `POST /mcp`) | `60` requests | Per minute | `rate_limited` |
 
 <Note>
-  Every answered request (`200 OK`) counts its credit weight, including follow-up picks, confirmations, `more`, and queries outside coverage (`out_of_coverage`). Invalid requests refused before execution (`400`), oversized payloads (`413`), and MCP lifecycle calls (`initialize`, `tools/list`) never count toward your daily credits.
+  Every executed query (`200 OK`, including `ambiguous`, `empty`, and `out_of_coverage` answers) counts as `1` daily request. Invalid requests rejected before execution (`400`), retired endpoint calls (`404`), oversized payloads (`413`), and MCP lifecycle calls (`initialize`, `tools/list`) never count toward your daily allowance.
 </Note>
 
 ## Rate-limit headers and backoff
 
-When a request is rate-limited (`429`), Kviria returns:
+When a request receives `429`, Kviria includes a `Retry-After` header with the number of seconds to wait before retrying. Daily quota responses (`daily_quota_exceeded`) also include `limit` and `retryAfterSec` in the JSON body.
 
-| Header | Present on | Meaning |
-|---|---|---|
-| `Retry-After` | All `429` responses | Seconds to wait before retrying |
-| `X-RateLimit-Limit-Day` | `429 daily_limit_reached` | Daily credit allowance (`600`) |
-| `X-RateLimit-Remaining-Day` | `429 daily_limit_reached` | Remaining credits for the current UTC day |
-
-Never retry in a tight loop. Wait for the duration in `Retry-After` before sending the next request.
+Never retry in a tight loop. Wait for `Retry-After` seconds before sending the next request.
 
 ## Error codes
 
 | Status | `error` | What your agent should do |
 |---|---|---|
-| `400` | `invalid_request` | Read `message`, fix the fields, and call again |
-| `400` | `anchor_required` | Ask the user where they are or which area they want to search |
-| `400` | `invalid_state` | State was altered; start over with `state: ""` |
-| `400` | `unsupported_field`, `invalid_body`, `transcript_removed` | Fix the request body shape; send a concise natural-language location query in `query` (with `state` and optional `anchor` or `area`) |
-| `400` | `invalid JSON body` (`/v1/agent`), `invalid_body` (`/v1/profile`, `/v1/batch`), or agent name error | Send valid JSON and an agent name matching `[a-z0-9-]{3,64}` |
+| `400` | `location_or_query_required` | Include at least one of `query` or `location: { lat, lng }` |
+| `400` | `unsupported_field` | Read `message` for the exact Kviria 4.0 replacement field (for example, `location` instead of `anchor`, `radiusM` instead of `rangeM`, and no `state` or `confirmation`) |
+| `400` | `invalid_request` | Read `message`, fix invalid JSON, field bounds, or `x-kviria-agent` format (`[a-z0-9-]{3,64}`), and call again |
+| `404` | `endpoint_retired` | Update legacy `/v1/agent`, `/v1/profile`, or `/v1/batch` callers to [`POST /v1/query`](/api/query) |
 | `413` | `payload_too_large` | Keep request body under `16 KB` (`64 KB` on `/mcp`) |
-| `429` | `turn_minute_limit` | Wait for `Retry-After` seconds (`60` requests/min limit) |
-| `429` | `daily_limit_reached` | Daily `600`-credit limit reached; wait until `00:00 UTC` (`Retry-After`) |
-| `429` | `query_too_complex` | Narrow the search area or split large multi-location requests |
-| `429` | `service_busy` | Wait for `Retry-After` seconds and retry |
+| `429` | `rate_limited` | Wait for `Retry-After` seconds (`60` requests/min limit) |
+| `429` | `daily_quota_exceeded` | Daily `600`-request limit reached; wait until `00:00 UTC` (`Retry-After`) |
+| `429` | `query_too_complex` | Narrow the search area or `radiusM` and retry |
+| `429` | `service_busy` | Service is experiencing heavy demand; wait for `Retry-After` seconds and retry |
 | `500` | `Server Error` | Retry after a short pause |
-
-<Note>
-  **State preservation on `/v1/agent` `400`:** Responses for `invalid_request`, `invalid_body`, `unsupported_field`, `transcript_removed`, `anchor_required`, and `invalid_state` return `{ error, message, state }`. Pass that `state` into your next call so the conversation continues without losing context (on `invalid_state`, `state` is `""`).
-</Note>
 
 ## Support and policies
 

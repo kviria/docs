@@ -8,23 +8,23 @@ icon: database
 
 <AccordionGroup>
   <Accordion title="What area does Kviria cover?">
-    Kviria covers the **United States** (latitude `24.4` to `49.5`, longitude `-125.0` to `-66.8`). Queries outside coverage return `decision: "none"` (`out_of_coverage`) on `/v1/agent` or `status: "out_of_coverage"` on `/v1/profile` and `/v1/batch`, and count toward your daily credits.
+    Kviria covers the **United States** (latitude `24.4` to `49.5`, longitude `-125.0` to `-66.8`). Queries outside coverage return `status: "out_of_coverage"` (`outside_us` or `area_not_built`) instead of guessing.
   </Accordion>
 
   <Accordion title="Which tool or endpoint should my agent call?">
-    Use `kviria` ([`POST /v1/agent`](/api/agent)) for single-place lookup, apartment buildings, nationwide transit stops, nearby/across/next-to reasoning, and multi-turn disambiguation. Use `kviria_profile` ([`POST /v1/profile`](/api/profile)) to inspect street frontage, arterial proximity, building context, walking amenities, neighborhood demographics, bare-earth terrain, visible landmarks and sightlines, and location claims for `1` to `5` places. Use `kviria_batch` ([`POST /v1/batch`](/api/batch)) to ground `2` to `15` stops, sequence a walking itinerary, or find a fair meeting point for `2` to `5` people.
+    Call one stateless endpoint, [`POST /v1/query`](/api/query), or the single MCP tool `kviria` at `https://api.kviria.com/mcp`. One call handles places, addresses, intersections, nationwide transit stops, heading-aware directions, street-side relations, sightlines, visible landmarks, and full block context (`context: true`).
   </Accordion>
 
   <Accordion title="Is Kviria free?">
-    Yes. Kviria is free to use with no API key, account, credit card, or payment option. Each network receives `600` free credits per day (reset at midnight UTC) and `60` requests per minute across HTTP and MCP. See [Rate limits and errors](/api/limits).
+    Yes. Kviria is free to use with no API key, account, payment option, or balance. Each network receives a flat `600` free requests per UTC day (resets at midnight UTC) and `60` requests per minute across HTTP and MCP. See [Rate limits and errors](/api/limits).
   </Accordion>
 
-  <Accordion title="Does Kviria store conversations?">
-    No. Kviria keeps no conversation text on its servers between turns. The signed `state` string in each `/v1/agent` response carries the turn context, and your agent sends it back on the next call. See the [Privacy Policy](https://kviria.com/privacy).
+  <Accordion title="Does Kviria store conversations or session state?">
+    No. Kviria `4.0` is strictly stateless: it keeps no conversation text on its servers and issues no session state tokens. For multi-turn follow-ups, your agent passes the exact `location` or `area` from prior results in the next call. See the [Privacy Policy](https://kviria.com/privacy).
   </Accordion>
 
   <Accordion title="Do I need to parse the user's message into fields myself?">
-    No. Send a concise natural-language location query in `query` (with `state` and optional `anchor` or `area`) to `POST /v1/agent`, and Kviria resolves the place, category, street, address, intersection, spatial relation, inline coordinate, or follow-up choice automatically.
+    No. Send a concise natural-language location query in `query` (keeping place, street, address, and area names verbatim) alongside `location`, `heading`, or `area` when known, and Kviria resolves places, categories, addresses, intersections, spatial relations, and block context automatically.
   </Accordion>
 
   <Accordion title="How do I contact support or report an issue?">
@@ -63,16 +63,16 @@ Changes: Kviria filters non-boarding pathway markers, consolidates multi-platfor
 
 > Source: U.S. Census Bureau, 2020-2024 American Community Survey 5-Year Estimates and 2024 TIGER/Line Cartographic Block Group Boundaries (public domain).
 
-Changes: Kviria indexes block-group estimates spatially for `POST /v1/profile`, converts suppressed Census sentinel values and small housing or commute sample counts to `null`, and returns raw factual metrics without composite scores.
+Changes: Kviria indexes block-group estimates spatially for `POST /v1/query` (`context.demographics`), omits suppressed Census sentinel values and small housing or commute sample counts, and returns raw factual metrics without composite scores.
 
 ### USGS 3DEP / Terrain Tiles notice
 
 > Source: U.S. Geological Survey (USGS) 3D Elevation Program (3DEP) via Mapzen Terrain Tiles (public domain).
 
-Changes: Kviria samples bare-earth elevation tiles across US land areas to compute elevation (`elevationM`), local slope (`slopePct`), and `250` m relief (`relief250mM`) for `POST /v1/profile`.
+Changes: Kviria samples bare-earth elevation tiles across US land areas to compute elevation (`elevationM`), local slope (`slopePct`), and `250` m relief (`relief250mM`) for `POST /v1/query` (`context.terrain`).
 
 ### National Register of Historic Places (NPS) notice
 
 > Source: National Park Service (NPS), U.S. Department of the Interior, National Register of Historic Places spatial database (U.S. Government Public Domain).
 
-Changes: Kviria filters extant listed sites and National Historic Landmarks to enrich visible landmark records across `POST /v1/profile`, `POST /v1/agent`, and `POST /v1/batch`.
+Changes: Kviria filters extant listed sites and National Historic Landmarks to enrich visible landmark records returned in `POST /v1/query` (`context.landmarks`).

@@ -73,9 +73,7 @@
       {
         "group": "API Reference",
         "pages": [
-          "api/agent",
-          "api/profile",
-          "api/batch",
+          "api/query",
           "api/limits"
         ]
       },

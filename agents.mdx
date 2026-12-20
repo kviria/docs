@@ -1,13 +1,13 @@
 ---
 title: For agents
-description: Connect voice agents, autonomous web agents, MCP clients, and HTTP tool-calling SDKs to Kviria.
+description: Connect voice agents, autonomous web agents, MCP clients, and HTTP tool-calling SDKs to Kviria 4.0.
 icon: bot
 ---
 
-Kviria gives any AI agent structured US location facts over HTTP and MCP (`3.2.0`), with no API key or signup required, `600` free credits per day, and `60` requests per minute per network. Every response is data only; your agent writes or speaks the reply.
+Kviria gives any AI agent structured US location facts over one stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`, `4.0.0`), with no API key or signup required, a flat `600` free requests per day, and `60` requests per minute per network. Every response is data only; your agent writes or speaks the reply.
 
 - **Plain-text / Markdown agent guide:** [kviria.com/setup.md](https://kviria.com/setup.md)
-- **Full wire contract and system prompt:** [kviria.com/skill.md](https://kviria.com/skill.md)
+- **Compact wire contract and system prompt:** [kviria.com/skill.md](https://kviria.com/skill.md)
 - **OpenAPI 3.1:** [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json)
 - **Remote MCP server:** `https://api.kviria.com/mcp`
 
@@ -16,49 +16,70 @@ Kviria gives any AI agent structured US location facts over HTTP and MCP (`3.2.0
 Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance for natural speech, and concise spoken disambiguation.
 
 - **Fastest setup (Streamable HTTP MCP):** Connect directly to `https://api.kviria.com/mcp` with no authentication headers. See step-by-step setup tabs for **Vapi**, **Retell AI**, **ElevenLabs**, and **LiveKit** in [Voice platforms](/voice).
-- **Direct HTTP option:** Expose a single tool calling `POST https://api.kviria.com/v1/agent` with a concise natural-language `query` and optional `anchor` (when GPS is available) or `area` (when targeting another city or neighborhood).
+- **Direct HTTP option:** Expose one function tool (`kviria`) calling `POST https://api.kviria.com/v1/query` with `query` and/or `location: { lat, lng }`, plus optional `heading` (`0..360`), `area`, `radiusM`, `limit`, and `context`.
 
-1. Store the returned opaque `state` string in the active call session (`""` on turn 1, overwrite after every response, reset to `""` on `invalid_state`).
-2. No `Authorization` header is needed (`x-kviria-agent` is optional and defaults to `"direct"` on `/v1/agent`, `"profile"` on `/v1/profile`, and `"batch"` on `/v1/batch`).
-3. Kviria handles spoken places, street addresses, intersections, residential and apartment buildings, and nationwide transit stops. Pass the caller's GPS coordinates in `anchor: { lat, lng }` whenever the device provides them, or pass `area` when the caller asks about a different city or neighborhood.
+1. **Zero state token:** Kviria 4.0 is strictly stateless. Every returned item in `places[]` and `options[]` carries exact coordinates or an `area` label; pass that `location` or `area` on follow-up turns.
+2. **No authentication header:** No `Authorization` header is needed (`x-kviria-agent` is optional and defaults to `"query"`).
+3. **Full spatial perception:** One tool resolves spoken places, street addresses, intersections, residential buildings, nationwide transit stops, heading-aware directions (`ahead`, `left`, `right`, `behind`), street-side relations (`same`, `across`, `corner`, `nextTo`, `barrier`), visible landmarks, and full block context (`context: true`).
 
 ```json Voice tool definition
 {
   "type": "function",
   "name": "kviria",
-  "description": "Look up real US places, addresses, intersections, apartment buildings, or transit stops from a concise natural-language query.",
+  "description": "Stateless US street-level spatial tool for grounded places, spatial relations, sightlines, visible landmarks, and block context.",
   "parameters": {
     "type": "object",
     "properties": {
-      "query": { "type": "string", "description": "Concise natural-language location query or follow-up (for example, 'cafe in Williamsburg, Brooklyn', 'the first one', or 'what is across the street?')." },
-      "area": { "type": "string", "description": "Optional US city, borough, neighborhood, or ZIP when searching outside the user's current position." },
-      "anchor": {
+      "query": {
+        "type": "string",
+        "description": "Clear, concise US location query (keep place, street, address, and area names verbatim; strip conversational filler)."
+      },
+      "location": {
         "type": "object",
         "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } },
         "required": ["lat", "lng"]
+      },
+      "heading": {
+        "type": "number",
+        "description": "Compass heading in degrees clockwise from North (0..360) for left/right/ahead/behind."
+      },
+      "area": {
+        "type": "string",
+        "description": "Optional US city, borough, neighborhood, or ZIP when searching outside the user's current position."
+      },
+      "radiusM": {
+        "type": "integer",
+        "description": "Search radius in meters (50..2000, default 500)."
+      },
+      "limit": {
+        "type": "integer",
+        "description": "Max places to return (1..20, default 5)."
+      },
+      "context": {
+        "type": "boolean",
+        "description": "true for full street/block/visibility/landmarks/transit/terrain/demographics; false for none; omitted for auto."
       }
-    },
-    "required": ["query"]
+    }
   }
 }
 ```
 
 ### Spoken phrasing rules
 
-- **Speak concisely:** Use 1 or 2 short sentences citing returned `name`, `address`, `walkM`, `relative` direction, or `nextTo` peers. Never read raw coordinates, `state` tokens, or `evidence` entries aloud unless asked.
-- **Confirmation (`one_unconfirmed`):** Ask a short yes/no question (for example, *"Did you mean Devocion on Grand Street?"*) and send the caller's reply back in `query` with `state`.
-- **Multiple matches (`many`) or area narrowing (`unclear`):** Offer at most 2 or 3 options separated by `distinguishBy` on `many`, or the returned `areaOptions` (up to 3, or up to 5 on broad `cluster` questions), and pass the caller's spoken pick back in `query`.
-- **Not found (`none`):** State plainly what could not be found (or report `out_of_coverage`) and ask for a street, neighborhood, or city.
+- **Speak concisely:** Use 1 or 2 short sentences citing returned `name`, `address`, `walkM`, `relation.sector`, `relation.acrossStreet`, `relation.corner`, `relation.nextTo`, or `context.landmarks`. Never read raw coordinates or internal IDs aloud unless asked.
+- **Distance discipline:** Only mention walking distance or direction when `distanceM` or `walkM` is present (both are omitted on unanchored area browses).
+- **Ambiguous (`status: "ambiguous"`):** Offer at most 2 or 3 short choices from `options[]` and pass the caller's chosen `area` or `location` on the next call. If `reason` is `"heading_required"`, ask which way the caller is facing and resend with `heading`. Never guess.
+- **Not found (`status: "empty"` or `"out_of_coverage"`):** State plainly what could not be found or that the point is outside US coverage, and ask for a street, neighborhood, or city.
 
 ## Autonomous and web agents
 
 Every discovery manifest and Markdown contract on `kviria.com` is public over HTTPS with `Access-Control-Allow-Origin: *`:
 
 - Fetch [kviria.com/setup.md](https://kviria.com/setup.md) and [kviria.com/skill.md](https://kviria.com/skill.md) for the complete calling rules.
-- Call `https://api.kviria.com/mcp` or the HTTP endpoints directly with zero authentication and open CORS (`Access-Control-Allow-Origin: *`).
-- Send unified `query` or `anchor` inputs across all three tools: [`POST /v1/agent`](/api/agent) (including inline decimal coordinates in `query`), [`POST /v1/profile`](/api/profile), and [`POST /v1/batch`](/api/batch).
+- Call `https://api.kviria.com/mcp` or [`POST https://api.kviria.com/v1/query`](/api/query) directly with zero authentication and open CORS (`Access-Control-Allow-Origin: *`).
+- Append `?debug=1` on HTTP requests when you want the structured audit trail in `evidence[]`.
 
 ## MCP and HTTP tool-calling SDKs
 
-- **MCP clients:** Connect to `https://api.kviria.com/mcp` over Streamable HTTP (no authentication required) to register `kviria`, `kviria_profile`, and `kviria_batch`. See [MCP server](/api/mcp).
-- **HTTP and SDKs:** Import [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json) or follow [Quickstart](/quickstart) to call `/v1/agent`, `/v1/profile`, and `/v1/batch` directly.
+- **MCP clients:** Connect to `https://api.kviria.com/mcp` over Streamable HTTP (no authentication required) to register the single stateless tool `kviria` (`v4.0.0`). See [MCP server](/api/mcp).
+- **HTTP and SDKs:** Import [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json) or follow [Quickstart](/quickstart) to call [`POST /v1/query`](/api/query) directly.

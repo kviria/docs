@@ -4,11 +4,12 @@ description: Product updates and contract changes in Kviria.
 icon: history
 ---
 
-<Update label="December 20, 2026">
-  Kviria `4.0.0` consolidates the entire API and remote MCP surface into one stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`), introduces qualitative spatial reference frames powered by open-source `@kviria/frames`, removes server state tokens and credit weighting, and shrinks the MCP handshake to under `6 KB`.
+<Update label="December 23, 2026">
+  Kviria `4.0.0` consolidates the entire API and remote MCP surface into one stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`), introduces qualitative spatial reference frames powered by open-source `@kviria/frames`, removes server state tokens and credit weighting, improves natural-language category matching, and shrinks the MCP handshake to under `6 KB`.
 
   - **One stateless endpoint (`POST /v1/query`) & one MCP tool (`kviria` `4.0.0`):** Replaced `/v1/agent`, `/v1/profile`, `/v1/batch`, `kviria_profile`, and `kviria_batch` with a 7-field flat request (`query`, `location`, `heading`, `area`, `radiusM`, `limit`, `context`) and one uniform `null`-free response (`status`: `ok`, `ambiguous`, `empty`, `out_of_coverage`). Retired endpoints return `404 endpoint_retired`, and retired fields (`anchor`, `rangeM`, `state`, `confirmation`) return `400 unsupported_field` with exact v4 replacements.
   - **Qualitative spatial reference frames (`@kviria/frames`):** Upgraded street-side and directional geometry with divided-carriageway corridor bands, heading-aligned directional cones (`sector`), explicit `heading_required` refusal when an egocentric direction lacks a heading, RCC-8 physical barrier separation (`barrier`), and minimal Graph-REG distinguishing facts (`distinguishingFact`).
+  - **Sharper natural-language place matching:** Improved everyday and colloquial category understanding across search queries, reducing false matches on non-place wording while answering faster.
   - **Stateless multi-turn & grounded coordinates:** Removed opaque server `state` tokens and confirmation holding. Every returned place and disambiguation option carries reusable `location` or `area` fields for stateless follow-ups.
   - **Compact MCP server `4.0.0` & HTTP-only `?debug=1`:** Cut the `initialize` + `tools/list` handshake under `6 KB` (~84% smaller than `3.2.0`), moved `evidence[]` to HTTP opt-in (`POST /v1/query?debug=1`), and replaced credit weights with a flat `600` requests/day (`60` requests/min) free quota per network.
 </Update>

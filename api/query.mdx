@@ -82,7 +82,7 @@ When attached, `context` contains factual street-level layers (subfields with no
 - `street`: `name`, `class`, `distanceM`, `isArterial`, `nearestArterial` (`{ name?, class, distanceM }`), `cornerDistanceM`.
 - `block`: `radiusM` (`250`), `doorsTotal`, `residentialShare`, `buildingsTotal`, `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
 - `visibility`: `openness250m` (`0..1`), `maxSightlineM`.
-- `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, `visibility`, optional `heightM`, optional `historicTier`: `"listed" | "national_landmark"`, optional plain `reasons[]`).
+- `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, optional `sector` when caller `heading` is provided and `distanceM >= 10` m, `visibility`, optional `heightM`, optional `historicTier`: `"listed" | "national_landmark"`, optional plain `reasons[]`).
 - `edges[]`: nearby physical boundaries (`type`: `waterfront | river | rail_corridor | expressway | park_edge | cliff_slope`, optional `name`, `distanceM`, `bearingDeg`, `compass`).
 - `nodes[]`: nearby urban nodes (`type`: `transit_hub | civic_plaza | major_junction | park_square | bridge_head`, optional `name`, `distanceM`, `bearingDeg`, `compass`); omitted when empty.
 - `transit`: `count250m`, `count500m`, optional `nearest` (`{ name, distanceM, walkM?, category? }`).

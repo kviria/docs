@@ -25,6 +25,7 @@ Send a flat JSON object (`additionalProperties: false`) with at least one of `qu
 |---|---|---|---|
 | `query` | string | Optional (`1` to `500` chars) | US location query: place name, category, street address, intersection, transit stop, directional question (`"coffee on my right"`, `"what is in front of me"`), or street relation (`"across from ..."`, `"next to ..."`). Keep place, street, address, and area names verbatim; strip conversational filler. |
 | `location` | `{ lat, lng }` | Optional (finite WGS-84 `lat [-90, 90]`, `lng [-180, 180]`) | Observer or reference point. Required unless `query` names a US area/address or `area` is supplied. |
+| `target` | `{ lat, lng }` | Optional (finite WGS-84 `lat [-90, 90]`, `lng [-180, 180]`, within `2000` m of `location`) | Target point for point-to-point spatial evaluation (`distanceM`, `walkM`, `elevationM`, `elevationDiffM`, `streetSide`, `barrier`, and 2.5D `visibility`). Requires `location`. |
 | `heading` | number | Optional (`0` to `360`; `360` wraps to `0`) | Compass heading in degrees clockwise from true North (`0` = North, `90` = East, `180` = South, `270` = West). Required for egocentric directions (`ahead`, `left`, `right`, `behind`). |
 | `area` | string | Optional (`1` to `120` chars) | Explicit US city, borough, neighborhood, or ZIP (`"SoHo, NYC"`, `"Austin, TX"`). When sent together with `location`, explicit `area` (or an area named inside `query`) takes precedence as the search scope. |
 | `radiusM` | integer | Optional (`50` to `2000`, default `500`) | Search radius in meters around `location`. |
@@ -54,19 +55,22 @@ Every `200 OK` response is uniform and `null`-free (unavailable optional fields 
 
 Every item in `places[]` carries `id`, `kind`, `name`, and `location: { lat, lng }`, plus when available:
 
-- `kind`: `"place"`, `"transit"`, `"address"`, or `"intersection"`.
+- `kind`: `"place"`, `"transit"`, `"address"`, `"intersection"`, or `"point"` (emitted for `location` + `target` evaluations).
 - `category`: place or transit category (for example `"coffee_shop"`, `"metro_station"`, `"bus_stop"`).
 - `address`: `{ number?, street }`.
 - `streets`: intersecting street names when `kind` is `"intersection"`.
 - `routes`: transit route labels when available on `"transit"`.
 - `distanceM` & `walkM`: straight-line and street-network walking distance in meters from `origin` (both are omitted whenever `origin.kind` is `"area"` so agents never invent distances from an unanchored area center).
 - `heightM`: building height in meters.
+- `elevationM` & `elevationDiffM`: bare-earth terrain elevation at the target and signed elevation delta (`target - origin`) in meters when available on point-to-point `target` evaluations.
 - `match`: `"exact"` or `"partial"` on name lookups.
 - `relation`: qualitative spatial frame relative to `origin` (and `heading` when supplied):
   - `bearingDeg` (`0..359`) & `compass` (`north`, `northeast`, `east`, `southeast`, `south`, `southwest`, `west`, `northwest`)
   - `sector`: `ahead`, `ahead-right`, `right`, `behind-right`, `behind`, `behind-left`, `left`, `ahead-left` (emitted only when `heading` is provided and `distanceM >= 10` m)
-  - `visibility`: `"directly_visible"` or `"visible_above_skyline"`
-  - `streetSide`: `"same"` or `"across"`
+  - `visibility`: `"directly_visible"`, `"visible_above_skyline"`, `"occluded"`, or `"outside_fov"` (when `heading` is provided and the target lies in a rear sector)
+  - `visibilityConfidence`: `"measured"` or `"estimated"` (uncertainty provenance for 2.5D sightline verdicts)
+  - `occludedBy`: blocking building name when `visibility` is `"occluded"` and the occluder is named
+  - `streetSide`: `"same"`, `"across"`, or `"ambiguous"` (when the observer sits on a street centerline or divided median)
   - `acrossStreet`: street name separating the place from `origin`
   - `corner`: intersecting street names when the place sits on a corner
   - `nextTo`: adjacent named neighbors on the same blockface
@@ -79,7 +83,7 @@ Every item in `places[]` carries `id`, `kind`, `name`, and `location: { lat, lng
 
 When attached, `context` contains factual street-level layers (subfields with no data are omitted):
 
-- `street`: `name`, `class`, `distanceM`, `isArterial`, `nearestArterial` (`{ name?, class, distanceM }`), `cornerDistanceM`.
+- `street`: `name`, `class`, `distanceM`, `isArterial`, optional `isDivided` (boolean for divided-carriageway medians), `nearestArterial` (`{ name?, class, distanceM }`), `cornerDistanceM`.
 - `block`: `radiusM` (`250`), `doorsTotal`, `residentialShare`, `buildingsTotal`, `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
 - `visibility`: `openness250m` (`0..1`), `maxSightlineM`.
 - `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, optional `sector` when caller `heading` is provided and `distanceM >= 10` m, `visibility`, optional `heightM`, optional `historicTier`: `"listed" | "national_landmark"`, optional plain `reasons[]`).
@@ -231,6 +235,57 @@ Trimmed response:
       "medianAge": 31.6
     }
   }
+}
+```
+
+### 3. Point-to-point relation, barrier, sightline, and elevation
+
+```bash cURL
+curl -X POST "https://api.kviria.com/v1/query" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "location": { "lat": 35.052759, "lng": -85.310597 },
+    "target": { "lat": 35.052541, "lng": -85.311104 },
+    "heading": 245
+  }'
+```
+
+Trimmed response:
+
+```json Response
+{
+  "status": "ok",
+  "origin": { "lat": 35.052759, "lng": -85.310597, "kind": "caller" },
+  "area": {
+    "id": "0520f60c-be86-4e90-9ca6-77b7d11aef9a",
+    "name": "Chattanooga",
+    "level": "city",
+    "region": "US-TN",
+    "parent": ["Tennessee", "Hamilton County"]
+  },
+  "places": [
+    {
+      "id": "target",
+      "kind": "point",
+      "name": "Target point",
+      "location": { "lat": 35.052541, "lng": -85.311104 },
+      "distanceM": 52,
+      "walkM": 114,
+      "elevationM": 206.2,
+      "elevationDiffM": 0.7,
+      "relation": {
+        "bearingDeg": 242,
+        "compass": "southwest",
+        "sector": "ahead",
+        "visibility": "directly_visible",
+        "visibilityConfidence": "measured",
+        "streetSide": "across",
+        "acrossStreet": "Broad Street",
+        "basis": "geometry",
+        "barrier": "divided_median"
+      }
+    }
+  ]
 }
 ```
 

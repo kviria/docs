@@ -16,7 +16,7 @@ Kviria gives any AI agent structured US location facts over one stateless endpoi
 Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance for natural speech, and concise spoken disambiguation.
 
 - **Fastest setup (Streamable HTTP MCP):** Connect directly to `https://api.kviria.com/mcp` with no authentication headers. See step-by-step setup tabs for **Vapi**, **Retell AI**, **ElevenLabs**, and **LiveKit** in [Voice platforms](/voice).
-- **Direct HTTP option:** Expose one function tool (`kviria`) calling `POST https://api.kviria.com/v1/query` with `query` and/or `location: { lat, lng }`, plus optional `heading` (`0..360`), `area`, `radiusM`, `limit`, and `context`.
+- **Direct HTTP option:** Expose one function tool (`kviria`) calling `POST https://api.kviria.com/v1/query` with `query` and/or `location: { lat, lng }`, plus optional `target: { lat, lng }` (point-to-point relation, barrier, sightline, and elevation), `heading` (`0..360`), `area`, `radiusM`, `limit`, and `context`.
 
 1. **Zero state token:** Kviria 4.0 is strictly stateless. Every returned item in `places[]` and `options[]` carries exact coordinates or an `area` label; pass that `location` or `area` on follow-up turns.
 2. **No authentication header:** No `Authorization` header is needed (`x-kviria-agent` is optional and defaults to `"query"`).
@@ -36,6 +36,12 @@ Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance
       },
       "location": {
         "type": "object",
+        "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } },
+        "required": ["lat", "lng"]
+      },
+      "target": {
+        "type": "object",
+        "description": "Optional WGS-84 target point for point-to-point relation, barrier, 2.5D sightline, and elevation difference.",
         "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } },
         "required": ["lat", "lng"]
       },

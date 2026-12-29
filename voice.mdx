@@ -4,7 +4,7 @@ description: Connect Vapi, Retell AI, ElevenLabs, and LiveKit to Kviria 4.0 in u
 icon: phone
 ---
 
-Connect any voice or realtime audio platform directly to Kviria's Streamable HTTP MCP endpoint (`https://api.kviria.com/mcp`) with no API key, login, or auth header (flat `600` requests/day, `60` requests/min per network, no payment option and no balance). Typical pinned US lookups return in under `100` ms.
+Connect any voice or realtime audio platform directly to Kviria's Streamable HTTP MCP endpoint (`https://api.kviria.com/mcp`) with no API key, login, or auth header (flat `600` requests/day, `60` requests/min per direct network, no payment option and no balance; hosted multi-tenant platforms may share a network allowance). Typical warm pinned server lookups across the lower 48 US states return in under `100` ms.
 
 - **MCP Server URL:** `https://api.kviria.com/mcp`
 - **Transport:** Streamable HTTP (stateless `POST`)
@@ -22,10 +22,10 @@ Connect any voice or realtime audio platform directly to Kviria's Streamable HTT
     Connect Kviria directly from the Vapi dashboard with no webhook server, custom proxy, or credentials:
 
     1. Open **BUILD -> Tools -> Create Tool -> MCP**.
-    2. Set **Tool Name** to `Kviria`, **Server URL** to `https://api.kviria.com/mcp`, and **Timeout** to `10` seconds.
+    2. Set **Tool Name** to `Kviria`, **Server URL** to `https://api.kviria.com/mcp`, and **Timeout** to a suggested `10` seconds.
     3. Leave **Authorization / Credential** unset (no API key or custom header is needed).
     4. Under **MCP Settings**, keep **Protocol** set to **Streamable HTTP (SHTTP)**.
-    5. Leave **Messages** empty so Vapi does not speak filler phrases during sub-100 ms lookups.
+    5. Leave **Messages** empty so Vapi does not speak filler phrases during fast lookups.
     6. Click **Publish**, then attach `Kviria` under **Assistants -> Tools** and click **Publish** on the assistant.
   </Tab>
 
@@ -35,10 +35,10 @@ Connect any voice or realtime audio platform directly to Kviria's Streamable HTT
     1. Open your agent and go to **MCPs -> + Add MCP** in the right panel:
        - **Name:** `kviria`
        - **URL:** `https://api.kviria.com/mcp`
-       - **Timeout (ms):** `10000`
+       - **Timeout (ms):** `60000` (Retell enforces a 1-to-10-minute effective timeout floor even if a lower value such as `10000` is entered)
        - Leave **Headers** empty.
        - Click **Save**.
-    2. **Enable the tool (required):** Saving the MCP server does not auto-enable its tool. Click **Add Tool** on the `kviria` MCP card, select `kviria` under **Tool Access Scope**, keep **Execution mode** on `Wait for completion` with **Talk while waiting** and **Play typing sound** unchecked, and click **Save**.
+    2. **Enable the tool (required):** Saving the MCP server does not auto-enable its tool. Click **Add Tools** on the `kviria` MCP card, select `kviria` under **Tool Access Scope**, keep **Execution mode** on `Wait for completion` with **Talk while waiting** and **Play typing sound** unchecked, and click **Save**.
   </Tab>
 
   <Tab title="ElevenLabs">
@@ -59,7 +59,7 @@ Connect any voice or realtime audio platform directly to Kviria's Streamable HTT
     6. Check **I trust this server**, click **Test Connection**, click **Add Server**, and click **Publish**.
 
     <Tip>
-    **Zero Retention Mode or HIPAA workspaces:** ElevenLabs disables external MCP servers when Zero Retention Mode or HIPAA compliance is active. In those workspaces, configure a stateless **Webhook Tool** pointing to `POST https://api.kviria.com/v1/query` (no auth header or dynamic state variable needed) with `query`, optional `location` (`lat`, `lng`), `heading`, `area`, and `context`.
+    **Zero Retention Mode or HIPAA workspaces:** ElevenLabs supports external MCP servers under Zero Retention Mode with workspace opt-in; HIPAA workspaces carry additional ElevenLabs agreement and external-service compliance requirements. Review your workspace MCP settings and approval scope before enabling external tools, or configure a stateless **Webhook Tool** pointing to `POST https://api.kviria.com/v1/query` (with `query`, optional `location`, `target`, `heading`, `area`, and `context`) if your workspace policy restricts MCP.
     </Tip>
   </Tab>
 
@@ -83,8 +83,8 @@ Kviria's MCP server sends usage guidance during `initialize`, takes a single sta
 Most agents work out of the box with no Kviria-specific schema instructions. If your agent starts with a bare default prompt (such as *"You are a helpful assistant."*), adding two short spoken-style lines keeps calls crisp:
 
 ```text Optional voice style lines
-Use kviria for US places, addresses, streets, directions, sightlines, transit stops, and block context; pass prior location or area on follow-ups.
-Answer in 1 or 2 short spoken sentences from Kviria's returned facts only: never read raw coordinates or IDs aloud, ask for heading when reason is heading_required, and only mention distance when walkM or distanceM is present.
+Use kviria for US places, addresses, streets, directions, sightlines, transit stops, and block context; pass exact prior location (without rounding) or area on follow-ups.
+Answer in 1 or 2 short spoken sentences from Kviria's returned facts only: never read raw coordinates or IDs aloud, ask for heading when reason is heading_required, qualify partial coverage when coverage is partial, and only mention walking distance when walkM is present.
 ```
 
 For spoken status phrasing (`ok`, `ambiguous`, `empty`, `out_of_coverage`) and direct HTTP usage (`POST https://api.kviria.com/v1/query`), see [For agents](/agents#spoken-phrasing-rules) and [Query endpoint](/api/query).

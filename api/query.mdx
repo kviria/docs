@@ -19,15 +19,15 @@ The authoritative JSON Schema lives at [kviria.com/tool-definition.json](https:/
 
 ## Request body
 
-Send a flat JSON object (`additionalProperties: false`) with at least one of `query` or `location`:
+Send a flat JSON object (`additionalProperties: false`) with at least one of `query` or `location`. For a point-to-point check, send `location` and `target` together and omit `area`:
 
 | Field | Type | Constraints | Description |
 |---|---|---|---|
 | `query` | string | Optional (`1` to `500` chars) | US location query: place name, category, street address, intersection, transit stop, directional question (`"coffee on my right"`, `"what is in front of me"`), or street relation (`"across from ..."`, `"next to ..."`). Keep place, street, address, and area names verbatim; strip conversational filler. |
 | `location` | `{ lat, lng }` | Optional (finite WGS-84 `lat [-90, 90]`, `lng [-180, 180]`) | Observer or reference point. Required unless `query` names a US area/address or `area` is supplied. |
-| `target` | `{ lat, lng }` | Optional (finite WGS-84 `lat [-90, 90]`, `lng [-180, 180]`, within `2000` m of `location`) | Target point for point-to-point spatial evaluation (`distanceM`, `walkM`, `elevationM`, `elevationDiffM`, `streetSide`, `barrier`, and 2.5D `visibility`). Requires `location`. |
+| `target` | `{ lat, lng }` | Optional (finite WGS-84 `lat [-90, 90]`, `lng [-180, 180]`, within `2000` m of `location`) | Target point for point-to-point spatial evaluation (`distanceM`, `walkM`, `elevationM`, `elevationDiffM`, `streetSide`, `barrier`, and 2.5D `visibility`). Requires `location` and cannot be combined with `area`. |
 | `heading` | number | Optional (`0` to `360`; `360` wraps to `0`) | Compass heading in degrees clockwise from true North (`0` = North, `90` = East, `180` = South, `270` = West). Required for egocentric directions (`ahead`, `left`, `right`, `behind`). |
-| `area` | string | Optional (`1` to `120` chars) | Explicit US city, borough, neighborhood, or ZIP (`"SoHo, NYC"`, `"Austin, TX"`). When sent together with `location`, explicit `area` (or an area named inside `query`) takes precedence as the search scope. |
+| `area` | string | Optional (`1` to `120` chars) | Explicit US city, borough, neighborhood, or ZIP (`"SoHo, NYC"`, `"Austin, TX"`). Takes precedence over `location` when both are sent; to search a different city cleanly, pass it in `area` and omit `location`. |
 | `radiusM` | integer | Optional (`50` to `2000`, default `500`) | Search radius in meters around `location`. |
 | `limit` | integer | Optional (`1` to `20`, default `5`) | Maximum number of places returned in `places[]`. |
 | `context` | boolean | Optional (`true`, `false`, or omitted for automatic) | `true` always attaches full `context`; `false` never attaches `context`; omitted attaches full `context` on observer-only `{ location }` calls and single-point/address inspections, lightweight `visibility`/`landmarks` on sightline queries (`"what is in front of me"`), and omits heavy context on fast category/relation lists. |
@@ -48,7 +48,7 @@ Every `200 OK` response is uniform and `null`-free (unavailable optional fields 
 | `area` | When resolved | Enclosing administrative division `{ id, name, level, parent, region }` (`level`: `state`, `city`, `borough`, `neighborhood`) |
 | `places` | Always | Array of grounded place objects (see [`places[]` fields](#places-fields); always `[]` when `status` is not `"ok"`) |
 | `options` | `ambiguous` (when choices exist) | Reusable disambiguation choices `{ label, kind, area?, location? }` (`kind`: `area`, `place`, `intersection`) |
-| `coverage` | When partial | `"partial"` when the requested search radius extends beyond built coverage (omitted when coverage is complete) |
+| `coverage` | When partial | `"partial"` when the requested search radius extends beyond built coverage (distinct from `places[].match: "partial"`). Qualify answers instead of claiming a global nearest match. |
 | `context` | Per `context` trigger matrix | Physical street, block, sightline visibility, visible landmarks, edges, transit, and terrain |
 | `evidence` | HTTP `?debug=1` only | Structured gate audit trail (`test`, `result`, `reasonCode`, optional `detail`) |
 
@@ -57,12 +57,12 @@ Every `200 OK` response is uniform and `null`-free (unavailable optional fields 
 Every item in `places[]` carries `id`, `kind`, `name`, and `location: { lat, lng }`, plus when available:
 
 - `kind`: `"place"`, `"transit"`, `"address"`, `"intersection"`, or `"point"` (emitted for `location` + `target` evaluations).
-- `category`: place or transit category (for example `"coffee_shop"`, `"metro_station"`, `"bus_stop"`).
+- `category`: place or transit category (for example `"coffee_shop"`, `"subway"`, `"bus"`, `"rail"`, `"tram"`, `"ferry"`).
 - `address`: `{ number?, street }`.
 - `streets`: intersecting street names when `kind` is `"intersection"`.
-- `distanceM` & `walkM`: straight-line and street-network walking distance in meters from `origin` (both are omitted whenever `origin.kind` is `"area"` so agents never invent distances from an unanchored area center).
+- `distanceM` & `walkM`: straight-line distance and estimated street-network walking distance in meters from `origin` (both are omitted whenever `origin.kind` is `"area"` so agents never invent distances from an unanchored area center).
 - `heightM`: building height in meters.
-- `elevationM` & `elevationDiffM`: bare-earth terrain elevation at the target and signed elevation delta (`target - origin`) in meters when available on point-to-point `target` evaluations.
+- `elevationM` & `elevationDiffM`: estimated bare-earth terrain elevation at the target and signed elevation delta (`target - origin`) in meters when available on point-to-point `target` evaluations.
 - `match`: `"exact"` or `"partial"` on name lookups.
 - `relation`: qualitative spatial frame relative to `origin` (and `heading` when supplied):
   - `bearingDeg` (`0..359`) & `compass` (`north`, `northeast`, `east`, `southeast`, `south`, `southwest`, `west`, `northwest`)
@@ -81,7 +81,7 @@ Every item in `places[]` carries `id`, `kind`, `name`, and `location: { lat, lng
 When attached, `context` contains factual street-level layers (subfields with no data are omitted):
 
 - `street`: `name`, `class`, `distanceM`, `isArterial`, optional `isDivided` (boolean for divided-carriageway medians), `cornerDistanceM`.
-- `block`: `radiusM` (`250`), `doorsTotal`, `buildingsTotal`, `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
+- `block`: `radiusM` (`250`), `doorsTotal` (deduplicated place/address positions within `250` m), `buildingsTotal` (estimated structure count from local positions and height-bearing landmarks, not a cadastral footprint inventory), `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
 - `visibility`: `openness250m` (`0..1`), `maxSightlineM`.
 - `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, optional `sector` when caller `heading` is provided and `distanceM >= 10` m, `visibility`, optional `heightM`, optional plain `reasons[]`).
 - `edges[]`: nearby physical boundaries (`type`: `waterfront | river | rail_corridor | expressway | park_edge | cliff_slope`, optional `name`, `distanceM`, `bearingDeg`, `compass`).
@@ -89,6 +89,8 @@ When attached, `context` contains factual street-level layers (subfields with no
 - `terrain`: `elevationM`, `slopePct`, `relief250mM` (omitted when no elevation coverage exists).
 
 ## Examples
+
+Place `id` values in the trimmed responses below are illustrative opaque identifiers.
 
 ### 1. Heading-aware directional frames
 
@@ -280,6 +282,22 @@ Trimmed response:
   ]
 }
 ```
+
+## Checking partial coverage
+
+When a search radius reaches past built map data (for example, near coastal islands or edges of coverage), Kviria returns `status: "ok"` (or `"empty"`) alongside top-level `coverage: "partial"`:
+
+```bash cURL
+curl -X POST "https://api.kviria.com/v1/query" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "location": { "lat": 24.5465, "lng": -81.7975 },
+    "radiusM": 2000,
+    "context": true
+  }'
+```
+
+Inspect both `status` and `coverage`: when `coverage` is `"partial"`, tell the user that only part of the requested area could be checked.
 
 ## Migrating from Kviria v3
 

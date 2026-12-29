@@ -6,7 +6,7 @@ icon: gauge
 
 ## Free quotas and rate limits
 
-Kviria is free to use with no API key, account, payment option, or balance. Flat fair-use limits apply per network across `POST /v1/query` and `POST /mcp` (1 request = 1 request, with no credit weighting):
+Kviria is free to use with no API key, account, payment option, or balance. Flat fair-use limits apply per direct calling network across `POST /v1/query` and `POST /mcp` (1 request = 1 request, with no credit weighting; hosted multi-tenant platforms may share a network allowance):
 
 | Limit | Allowance | Window | Error code on `429` |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Kviria is free to use with no API key, account, payment option, or balance. Flat
 
 ## Rate-limit headers and backoff
 
-When a request receives `429 rate_limited`, `429 daily_quota_exceeded`, or `503 service_busy`, Kviria includes a `Retry-After` header with the number of seconds to wait before retrying. Daily quota responses (`daily_quota_exceeded`) also include `limit` and `retryAfterSec` in the JSON body. (`429 query_too_complex` is a per-request complexity refusal and does not carry `Retry-After`.)
+When a request receives `429 rate_limited`, `429 daily_quota_exceeded`, or `503 service_busy`, Kviria includes a `Retry-After` header with the number of seconds to wait before retrying. Daily quota responses (`daily_quota_exceeded`) also include `limit` and `retryAfterSec` in the JSON body. (`429 query_too_complex` is a per-request complexity refusal and does not carry `Retry-After`.) Over MCP (`POST /mcp`), failed tool executions return `isError: true` with the error JSON inside `content[].text`, so inspect `isError` rather than the outer HTTP status alone.
 
 Never retry in a tight loop. Wait for `Retry-After` seconds before sending the next request.
 

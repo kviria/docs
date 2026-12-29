@@ -63,5 +63,5 @@ Kviria's Model Context Protocol (MCP) server (`4.0.0`) runs over **Streamable HT
 - Official MCP Registry: `com.kviria/kviria` (`4.0.0`)
 
 <Note>
-  **Notes for MCP callers:** Kviria `4.0.0` is strictly stateless. Pass the exact `location` or `area` from prior `places[]` or `options[]` results on follow-up calls. Audit `evidence[]` is intentionally omitted from MCP schemas (available on HTTP via `POST /v1/query?debug=1`). MCP lifecycle calls (`initialize`, `tools/list`) consume `0` daily requests.
+  **Notes for MCP callers:** Kviria `4.0.0` is strictly stateless. Pass the exact `location` (without rounding near intersections) or `area` from prior `places[]` or `options[]` results on follow-up calls. Audit `evidence[]` is intentionally omitted from MCP schemas (available on HTTP via `POST /v1/query?debug=1`). Tool-level errors (such as `400` validation or `429` rate limits) are returned inside the MCP tool result with `isError: true` and JSON text content, so clients must inspect `isError` rather than relying on the outer HTTP status alone. MCP lifecycle calls (`initialize`, `tools/list`) consume `0` daily requests.
 </Note>

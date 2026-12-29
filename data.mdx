@@ -8,7 +8,7 @@ icon: database
 
 <AccordionGroup>
   <Accordion title="What area does Kviria cover?">
-    Kviria covers the **contiguous United States** using a verified US boundary polygon (foreign border cities such as Toronto, Montreal, and Tijuana are excluded). Queries outside coverage return `status: "out_of_coverage"` (`outside_us` or `area_not_built`) instead of guessing.
+    Kviria covers the **lower 48 US states and Washington, DC** (foreign border cities such as Toronto, Montreal, and Tijuana are excluded). Some areas have limited map data and include `coverage: "partial"` in the response; queries outside coverage return `status: "out_of_coverage"` (`outside_us` or `area_not_built`) instead of guessing.
   </Accordion>
 
   <Accordion title="Which tool or endpoint should my agent call?">
@@ -53,6 +53,6 @@ Changes: Overture transformed the Foursquare data to its schema; Kviria indexes 
 
 ### USGS 3DEP / Terrain Tiles notice
 
-> Source: U.S. Geological Survey (USGS) 3D Elevation Program (3DEP) via Mapzen Terrain Tiles (public domain).
+> Upstream elevation data: U.S. Geological Survey (USGS) 3D Elevation Program (3DEP), public domain, packaged and distributed via Mapzen Terrain Tiles / Tilezen Joerd on AWS Open Data (see [Tilezen attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) for source-specific credits).
 
-Changes: Kviria samples bare-earth elevation tiles across US land areas to compute elevation (`elevationM`), local slope (`slopePct`), and `250` m relief (`relief250mM`) for `POST /v1/query` (`context.terrain`).
+Changes: Kviria samples bare-earth elevation tiles across covered US land areas to estimate elevation (`elevationM`), local slope (`slopePct`), and `250` m relief (`relief250mM`) for `POST /v1/query` (`context.terrain` and point-to-point `target` responses).

@@ -13,7 +13,7 @@ Kviria gives any AI agent structured US location facts over one stateless endpoi
 
 ## Voice and realtime agents
 
-Voice agents require low-latency turns (`< 100` ms typical pinned US lookup), tolerance for natural speech, and concise spoken disambiguation.
+Voice agents require low-latency turns (`< 100` ms typical warm pinned server lookup across the lower 48 US states), tolerance for natural speech, and concise spoken disambiguation.
 
 - **Fastest setup (Streamable HTTP MCP):** Connect directly to `https://api.kviria.com/mcp` with no authentication headers. See step-by-step setup tabs for **Vapi**, **Retell AI**, **ElevenLabs**, and **LiveKit** in [Voice platforms](/voice).
 - **Direct HTTP option:** Expose one function tool (`kviria`) calling `POST https://api.kviria.com/v1/query` with `query` and/or `location: { lat, lng }`, plus optional `target: { lat, lng }` (point-to-point relation, barrier, sightline, and elevation), `heading` (`0..360`), `area`, `radiusM`, `limit`, and `context`.
@@ -73,9 +73,10 @@ Voice agents require low-latency turns (`< 100` ms typical pinned US lookup), to
 ### Spoken phrasing rules
 
 - **Speak concisely:** Use 1 or 2 short sentences citing returned `name`, `address`, `walkM`, `relation.sector`, `relation.acrossStreet`, `relation.corner`, or `context.landmarks`. Never read raw coordinates or internal IDs aloud unless asked.
-- **Distance discipline:** Only mention walking distance or direction when `distanceM` or `walkM` is present (both are omitted on unanchored area browses).
-- **Ambiguous (`status: "ambiguous"`):** Offer at most 2 or 3 short choices from `options[]` and pass the caller's chosen `area` or `location` on the next call. If `reason` is `"heading_required"`, ask which way the caller is facing and resend with `heading`. Never guess.
-- **Not found (`status: "empty"` or `"out_of_coverage"`):** State plainly what could not be found or that the point is outside US coverage, and ask for a street, neighborhood, or city.
+- **Distance and direction discipline:** Use `walkM` for estimated walking distance, `distanceM` for straight-line distance, and `relation` for direction. Omit distance from the user when `distanceM` and `walkM` are absent (unanchored area browses).
+- **Partial coverage (`coverage: "partial"`):** State clearly that only part of the area could be checked and avoid claiming a global nearest match.
+- **Ambiguous (`status: "ambiguous"`):** Offer 2 or 3 short choices from `options[]` (reuse `area` for area options, `location` for place options, or ask a clarifying question if neither is present). If `reason` is `"heading_required"`, ask which way the caller is facing and resend with `heading`. Never guess.
+- **Not found (`status: "empty"` or `"out_of_coverage"`):** State plainly what could not be found or that the point is outside current coverage (lower 48 US states and Washington, DC), and ask for a street, neighborhood, or city.
 
 ## Autonomous and web agents
 

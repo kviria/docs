@@ -48,7 +48,24 @@ icon: rocket
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+      if (res.status === 429 || res.status === 503) {
+        throw new Error(`Retry after ${res.headers.get("retry-after") ?? "a pause"}s`);
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
+    }
+
+    const turn1 = await queryKviria({ query: "cafes", area: "SoHo, NYC", limit: 3 });
+    if (turn1.status === "ok") {
+      const picked = turn1.places.find((p: { name: string }) => p.name === "Blank Street Coffee") ?? turn1.places[0];
+      if (picked) {
+        // Reuse the exact returned location without rounding near intersections.
+        const turn2 = await queryKviria({
+          query: `across from ${picked.name}`,
+          location: picked.location,
+        });
+        console.log(turn2.status, turn2.coverage ?? "complete", turn2.places[0]?.name);
+      }
     }
     ```
 
@@ -56,12 +73,21 @@ icon: rocket
     import requests
 
     def query_kviria(body: dict) -> dict:
-        res = requests.post(
-            "https://api.kviria.com/v1/query",
-            json=body,
-            timeout=20,
-        )
+        res = requests.post("https://api.kviria.com/v1/query", json=body, timeout=20)
+        if res.status_code in (429, 503):
+            raise RuntimeError(f"Retry after {res.headers.get('Retry-After', 'a pause')}s")
+        res.raise_for_status()
         return res.json()
+
+    turn1 = query_kviria({"query": "cafes", "area": "SoHo, NYC", "limit": 3})
+    if turn1["status"] == "ok" and turn1["places"]:
+        picked = next((p for p in turn1["places"] if p["name"] == "Blank Street Coffee"), turn1["places"][0])
+        # Reuse the exact returned location without rounding near intersections.
+        turn2 = query_kviria({
+            "query": f"across from {picked['name']}",
+            "location": picked["location"],
+        })
+        print(turn2["status"], turn2.get("coverage", "complete"), turn2["places"][0]["name"] if turn2["places"] else None)
     ```
     </CodeGroup>
 
@@ -111,7 +137,7 @@ icon: rocket
   </Step>
 
   <Step title="Send Turn 2 (stateless follow-up using location)">
-    Pass the chosen place's `location` directly in your next request. No state token is needed:
+    Pass the chosen place's exact returned `location` without rounding near intersections. No state token is needed:
 
     ```bash cURL
     curl -X POST "https://api.kviria.com/v1/query" \
@@ -122,7 +148,7 @@ icon: rocket
       }'
     ```
 
-    Trimmed response (anchored at `63 Spring Street`, with `distanceM`, `walkM`, `streetSide`, and `acrossStreet`):
+    Trimmed response (anchored at `63 Spring Street`; `distanceM` and `walkM` are measured from the selected café):
 
     ```json Response
     {
@@ -171,7 +197,8 @@ icon: rocket
   </Step>
 
   <Step title="Inspect sightlines and full block context">
-    - Pass `"context": true` alongside any `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block geometry, sightlines, visible landmarks, edges, transit counts, and bare-earth terrain elevation and slope.
+    - Pass `"context": true` alongside a resolved `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block estimates, sightlines, visible landmarks, edges, transit counts, and bare-earth terrain elevation and slope.
+    - Check top-level `coverage`: if `"partial"` is present, tell the user only part of the requested radius was covered.
     - Append `?debug=1` to `POST /v1/query?debug=1` over HTTP when you want the structured audit trail in `evidence[]`.
     - Explore the full schema in [Query endpoint](/api/query), [kviria.com/skill.md](https://kviria.com/skill.md), and [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json).
   </Step>

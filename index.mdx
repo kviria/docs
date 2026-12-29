@@ -53,7 +53,7 @@ Kviria `4.0` is strictly stateless. There is no server state token to store or r
     }
     ```
 
-    Kviria returns `status: "ok"` with grounded cafes including `Blank Street Coffee` at `63 Spring Street` (`location: { "lat": 40.7225, "lng": -73.9972 }`).
+    Kviria returns `status: "ok"` with grounded cafes including `Blank Street Coffee` at `63 Spring Street` (`location: { "lat": 40.7225013, "lng": -73.9972354 }`).
   </Step>
   <Step title="Turn 2: Ask a spatial relation">
     User says: *"what is across the street from Blank Street Coffee?"*
@@ -61,18 +61,18 @@ Kviria `4.0` is strictly stateless. There is no server state token to store or r
     ```json Request
     {
       "query": "across from Blank Street Coffee",
-      "location": { "lat": 40.7225, "lng": -73.9972 }
+      "location": { "lat": 40.7225013, "lng": -73.9972354 }
     }
     ```
 
-    Kviria anchors at `63 Spring Street` and returns facing places across `Spring Street` (such as `Premium Laces` at `68 Spring Street`) with `relation.streetSide: "across"` and `relation.acrossStreet: "Spring Street"`.
+    Kviria anchors at `63 Spring Street` and returns facing places across `Spring Street` (such as `Premium Laces` at `68 Spring Street`) with `relation.streetSide: "across"` and `relation.acrossStreet: "Spring Street"`. Pass the selected place's `location` exactly as returned: rounding coordinates near an intersection can change which street the query anchors on.
   </Step>
   <Step title="Turn 3: Inspect the block">
     User says: *"what is the neighborhood like right there?"*
 
     ```json Request
     {
-      "location": { "lat": 40.7225, "lng": -73.9972 },
+      "location": { "lat": 40.7225013, "lng": -73.9972354 },
       "context": true
     }
     ```
@@ -88,9 +88,13 @@ Every `200 OK` response from `POST /v1/query` uses one uniform shape with a `sta
 | `status` | `places` | `reason` | Your agent's move |
 |---|---|---|---|
 | `ok` | `>= 1` (or `>= 0` on observer-only context calls) | Omitted | Answer strictly from `places[]` and `context` |
-| `ambiguous` | `[]` | Required (`ambiguous_area`, `ambiguous_place`, `heading_required`, `ill_posed_side`, `ill_posed_median`, `ill_posed_on_line`) | Relay `options[]` (up to 3 short choices), ask for compass `heading`, or ask the user to step off the centerline/median; retry with exact `area` or `location` |
+| `ambiguous` | `[]` | Required (`ambiguous_area`, `ambiguous_place`, `heading_required`, `ill_posed_side`, `ill_posed_median`, `ill_posed_on_line`) | Offer 2 or 3 short choices from `options[]` (reuse `area` for area choices or `location` for place choices), ask for compass `heading`, or ask which street side or nearby landmark the user means |
 | `empty` | `[]` | Required (`no_matches`, `out_of_range`, `street_unknown`, `no_intersection`) | State clearly what could not be found and ask for another street, neighborhood, or city |
-| `out_of_coverage` | `[]` | Required (`outside_us`, `area_not_built`) | Report plainly that the location is outside US coverage |
+| `out_of_coverage` | `[]` | Required (`outside_us`, `area_not_built`) | Report plainly that the location is outside current coverage (lower 48 US states and Washington, DC) |
+
+<Note>
+  **Partial coverage (`coverage: "partial"`):** Any `200 OK` response may also include top-level `coverage: "partial"` when part of the requested radius extends beyond built map data (distinct from `places[].match: "partial"` for name matches). When present, tell the user that only part of the area could be checked and avoid claiming a global nearest match.
+</Note>
 
 ## Agent contracts and manifests
 

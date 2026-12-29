@@ -49,7 +49,7 @@ Every `200 OK` response is uniform and `null`-free (unavailable optional fields 
 | `places` | Always | Array of grounded place objects (see [`places[]` fields](#places-fields); always `[]` when `status` is not `"ok"`) |
 | `options` | `ambiguous` (when choices exist) | Reusable disambiguation choices `{ label, kind, area?, location? }` (`kind`: `area`, `place`, `intersection`) |
 | `coverage` | When partial | `"partial"` when the requested search radius extends beyond built coverage (omitted when coverage is complete) |
-| `context` | Per `context` trigger matrix | Physical street, block, sightline visibility, visible landmarks, edges, nodes, transit, and terrain |
+| `context` | Per `context` trigger matrix | Physical street, block, sightline visibility, visible landmarks, edges, transit, and terrain |
 | `evidence` | HTTP `?debug=1` only | Structured gate audit trail (`test`, `result`, `reasonCode`, optional `detail`) |
 
 ### `places[]` fields
@@ -60,7 +60,6 @@ Every item in `places[]` carries `id`, `kind`, `name`, and `location: { lat, lng
 - `category`: place or transit category (for example `"coffee_shop"`, `"metro_station"`, `"bus_stop"`).
 - `address`: `{ number?, street }`.
 - `streets`: intersecting street names when `kind` is `"intersection"`.
-- `routes`: transit route labels when available on `"transit"`.
 - `distanceM` & `walkM`: straight-line and street-network walking distance in meters from `origin` (both are omitted whenever `origin.kind` is `"area"` so agents never invent distances from an unanchored area center).
 - `heightM`: building height in meters.
 - `elevationM` & `elevationDiffM`: bare-earth terrain elevation at the target and signed elevation delta (`target - origin`) in meters when available on point-to-point `target` evaluations.
@@ -70,26 +69,21 @@ Every item in `places[]` carries `id`, `kind`, `name`, and `location: { lat, lng
   - `sector`: `ahead`, `ahead-right`, `right`, `behind-right`, `behind`, `behind-left`, `left`, `ahead-left` (emitted only when `heading` is provided and `distanceM >= 10` m)
   - `visibility`: `"directly_visible"`, `"visible_above_skyline"`, `"occluded"`, or `"outside_fov"` (when `heading` is provided and the target lies in a rear sector)
   - `visibilityConfidence`: `"measured"` or `"estimated"` (uncertainty provenance for 2.5D sightline verdicts)
-  - `occludedBy`: blocking building name when `visibility` is `"occluded"` and the occluder is named
   - `streetSide`: `"same"`, `"across"`, or `"ambiguous"` (when the observer sits on a street centerline or divided median)
   - `acrossStreet`: street name separating the place from `origin`
   - `corner`: intersecting street names when the place sits on a corner
-  - `nextTo`: adjacent named neighbors on the same blockface
-  - `sameBuilding`: co-located venues in the same building footprint
   - `barrier`: `"highway"`, `"water"`, `"rail"`, `"divided_median"`, or `"fence"`
-  - `distinguishingFact`: minimal relational differentiator when duplicate names appear
   - `basis`: `"geometry"` or `"parity"`
 
 ### `context` fields
 
 When attached, `context` contains factual street-level layers (subfields with no data are omitted):
 
-- `street`: `name`, `class`, `distanceM`, `isArterial`, optional `isDivided` (boolean for divided-carriageway medians), `nearestArterial` (`{ name?, class, distanceM }`), `cornerDistanceM`.
-- `block`: `radiusM` (`250`), `doorsTotal`, `residentialShare`, `buildingsTotal`, `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
+- `street`: `name`, `class`, `distanceM`, `isArterial`, optional `isDivided` (boolean for divided-carriageway medians), `cornerDistanceM`.
+- `block`: `radiusM` (`250`), `doorsTotal`, `buildingsTotal`, `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
 - `visibility`: `openness250m` (`0..1`), `maxSightlineM`.
 - `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, optional `sector` when caller `heading` is provided and `distanceM >= 10` m, `visibility`, optional `heightM`, optional plain `reasons[]`).
 - `edges[]`: nearby physical boundaries (`type`: `waterfront | river | rail_corridor | expressway | park_edge | cliff_slope`, optional `name`, `distanceM`, `bearingDeg`, `compass`).
-- `nodes[]`: nearby urban nodes (`type`: `transit_hub | civic_plaza | major_junction | park_square | bridge_head`, optional `name`, `distanceM`, `bearingDeg`, `compass`); omitted when empty.
 - `transit`: `count250m`, `count500m`, optional `nearest` (`{ name, distanceM, walkM?, category? }`).
 - `terrain`: `elevationM`, `slopePct`, `relief250mM` (omitted when no elevation coverage exists).
 
@@ -112,7 +106,12 @@ Trimmed response:
 ```json Response
 {
   "status": "ok",
-  "origin": { "lat": 25.7782, "lng": -80.1886, "kind": "caller" },
+  "origin": {
+    "lat": 25.7782,
+    "lng": -80.1886,
+    "kind": "caller",
+    "label": "Northeast 4th Street"
+  },
   "area": {
     "id": "996ecc25-a90c-43a7-9f35-d869d4138be6",
     "name": "Miami",
@@ -122,19 +121,22 @@ Trimmed response:
   },
   "places": [
     {
-      "id": "f48b78ee-d858-45ca-9d08-00851eabf43a",
+      "id": "p:401-miamarina",
       "kind": "place",
-      "name": "Cafe Con Leche",
+      "name": "Starbucks Coffee Company",
       "category": "coffee_shop",
-      "location": { "lat": 25.7783604, "lng": -80.1866341 },
-      "address": { "number": "401", "street": "Biscayne Blvd" },
-      "distanceM": 198,
-      "heightM": 10,
+      "location": { "lat": 25.7775863, "lng": -80.1862856 },
+      "address": { "number": "401", "street": "Miamarina Parkway Drive" },
+      "distanceM": 242,
+      "walkM": 339,
       "relation": {
-        "bearingDeg": 85,
+        "bearingDeg": 106,
         "compass": "east",
         "sector": "right",
-        "corner": ["Biscayne Blvd", "Miamarina Parkway Drive"]
+        "visibility": "occluded",
+        "visibilityConfidence": "measured",
+        "corner": ["Miamarina Parkway Drive"],
+        "basis": "geometry"
       }
     }
   ]
@@ -167,7 +169,7 @@ Trimmed response:
 ```json Response
 {
   "status": "ok",
-  "origin": { "lat": 30.2640455, "lng": -97.7447664, "kind": "area", "label": "Austin" },
+  "origin": { "lat": 30.263935, "lng": -97.744356, "kind": "area", "label": "Austin" },
   "area": {
     "id": "cc09bf47-49da-4b30-acd6-bf51f403d6e0",
     "name": "Austin",
@@ -177,53 +179,54 @@ Trimmed response:
   },
   "places": [
     {
-      "id": "86ab24d3-6ddd-42b9-8317-d2adcf74ae8e",
-      "kind": "address",
-      "name": "100 Congress Ave",
-      "location": { "lat": 30.2640455, "lng": -97.7447664 },
-      "address": { "number": "100", "street": "Congress Ave" },
-      "heightM": 98.4
+      "id": "p:100-congress",
+      "kind": "place",
+      "name": "Stacy Cole Law, P.C.",
+      "category": "business_law",
+      "location": { "lat": 30.263935, "lng": -97.744356 },
+      "address": { "number": "100", "street": "Congress Avenue" },
+      "match": "exact"
     }
   ],
   "context": {
     "street": {
       "name": "Congress Avenue",
       "class": "primary",
-      "distanceM": 42,
+      "distanceM": 0,
       "isArterial": true,
-      "cornerDistanceM": 61
+      "isDivided": false,
+      "cornerDistanceM": 9
     },
     "block": {
       "radiusM": 250,
-      "doorsTotal": 188,
-      "residentialShare": 0.325,
-      "buildingsTotal": 40,
-      "medianHeightM": 17.1,
+      "doorsTotal": 415,
+      "buildingsTotal": 415,
+      "medianHeightM": 91.2,
       "maxHeightM": 208.3,
-      "crossingsCount500m": 41
+      "crossingsCount500m": 38
     },
-    "visibility": { "openness250m": 0.19, "maxSightlineM": 500 },
+    "visibility": { "openness250m": 0.102, "maxSightlineM": 500 },
     "landmarks": [
       {
         "name": "The Austonian",
-        "distanceM": 97,
-        "bearingDeg": 352,
+        "distanceM": 50,
+        "bearingDeg": 354,
         "compass": "north",
         "visibility": "directly_visible",
-        "heightM": 208
+        "heightM": 208.3
       }
     ],
     "transit": {
-      "count250m": 4,
-      "count500m": 13,
+      "count250m": 3,
+      "count500m": 14,
       "nearest": {
-        "name": "203 Cesar Chavez/Colorado",
-        "distanceM": 133,
-        "walkM": 275,
-        "category": "bus_stop"
+        "name": "Cesar Chavez/Brazos",
+        "distanceM": 143,
+        "walkM": 196,
+        "category": "bus"
       }
     },
-    "terrain": { "elevationM": 145, "slopePct": 1.2, "relief250mM": 16 }
+    "terrain": { "elevationM": 144, "slopePct": 1, "relief250mM": 16 }
   }
 }
 ```
@@ -245,24 +248,22 @@ Trimmed response:
 ```json Response
 {
   "status": "ok",
-  "origin": { "lat": 35.052759, "lng": -85.310597, "kind": "caller" },
-  "area": {
-    "id": "0520f60c-be86-4e90-9ca6-77b7d11aef9a",
-    "name": "Chattanooga",
-    "level": "city",
-    "region": "US-TN",
-    "parent": ["Tennessee", "Hamilton County"]
+  "origin": {
+    "lat": 35.052759,
+    "lng": -85.310597,
+    "kind": "caller",
+    "label": "Broad Street"
   },
   "places": [
     {
-      "id": "target",
+      "id": "pt:35.05254,-85.31110",
       "kind": "point",
-      "name": "Target point",
+      "name": "West 4th Street",
       "location": { "lat": 35.052541, "lng": -85.311104 },
       "distanceM": 52,
-      "walkM": 114,
-      "elevationM": 206.2,
-      "elevationDiffM": 0.7,
+      "walkM": 123,
+      "elevationM": 205,
+      "elevationDiffM": -1,
       "relation": {
         "bearingDeg": 242,
         "compass": "southwest",
@@ -271,8 +272,8 @@ Trimmed response:
         "visibilityConfidence": "measured",
         "streetSide": "across",
         "acrossStreet": "Broad Street",
-        "basis": "geometry",
-        "barrier": "divided_median"
+        "barrier": "divided_median",
+        "basis": "geometry"
       }
     }
   ]

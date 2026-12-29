@@ -13,14 +13,14 @@ Kviria gives any AI agent structured US location facts over one stateless endpoi
 
 ## Voice and realtime agents
 
-Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance for natural speech, and concise spoken disambiguation.
+Voice agents require low-latency turns (`< 100` ms typical pinned US lookup), tolerance for natural speech, and concise spoken disambiguation.
 
 - **Fastest setup (Streamable HTTP MCP):** Connect directly to `https://api.kviria.com/mcp` with no authentication headers. See step-by-step setup tabs for **Vapi**, **Retell AI**, **ElevenLabs**, and **LiveKit** in [Voice platforms](/voice).
 - **Direct HTTP option:** Expose one function tool (`kviria`) calling `POST https://api.kviria.com/v1/query` with `query` and/or `location: { lat, lng }`, plus optional `target: { lat, lng }` (point-to-point relation, barrier, sightline, and elevation), `heading` (`0..360`), `area`, `radiusM`, `limit`, and `context`.
 
 1. **Zero state token:** Kviria 4.0 is strictly stateless. Every returned item in `places[]` and `options[]` carries exact coordinates or an `area` label; pass that `location` or `area` on follow-up turns.
 2. **No authentication header:** No `Authorization` header is needed (`x-kviria-agent` is optional and defaults to `"query"`).
-3. **Full spatial perception:** One tool resolves spoken places, street addresses, intersections, nationwide transit stops, heading-aware directions (`ahead`, `left`, `right`, `behind`), street-side relations (`same`, `across`, `corner`, `nextTo`, `barrier`), visible landmarks, and full block context (`context: true`).
+3. **Full spatial perception:** One tool resolves spoken places, street addresses, intersections, nationwide transit stops, heading-aware directions (`ahead`, `left`, `right`, `behind`), street-side relations (`same`, `across`, `corner`, `barrier`), visible landmarks, and full block context (`context: true`).
 
 ```json Voice tool definition
 {
@@ -72,7 +72,7 @@ Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance
 
 ### Spoken phrasing rules
 
-- **Speak concisely:** Use 1 or 2 short sentences citing returned `name`, `address`, `walkM`, `relation.sector`, `relation.acrossStreet`, `relation.corner`, `relation.nextTo`, or `context.landmarks`. Never read raw coordinates or internal IDs aloud unless asked.
+- **Speak concisely:** Use 1 or 2 short sentences citing returned `name`, `address`, `walkM`, `relation.sector`, `relation.acrossStreet`, `relation.corner`, or `context.landmarks`. Never read raw coordinates or internal IDs aloud unless asked.
 - **Distance discipline:** Only mention walking distance or direction when `distanceM` or `walkM` is present (both are omitted on unanchored area browses).
 - **Ambiguous (`status: "ambiguous"`):** Offer at most 2 or 3 short choices from `options[]` and pass the caller's chosen `area` or `location` on the next call. If `reason` is `"heading_required"`, ask which way the caller is facing and resend with `heading`. Never guess.
 - **Not found (`status: "empty"` or `"out_of_coverage"`):** State plainly what could not be found or that the point is outside US coverage, and ask for a street, neighborhood, or city.

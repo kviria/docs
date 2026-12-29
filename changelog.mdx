@@ -7,7 +7,7 @@ icon: history
 <Update label="December 29, 2026">
   Kviria moves to a two-source physical spatial engine built on Overture Maps (`2026-12-16.0`) and USGS 3DEP bare-earth elevation tiles, adding precompiled street-level visibility horizons and explicit partial-coverage reporting while retiring US-only demographic and agency sidecars.
 
-  - **Faster street-level lookups (`POST /v1/query` & MCP `kviria`):** Precompiled street graphs, walking networks, barriers (expressways, waterways, railways, divided medians), and 2.5D sightline horizons cut typical anchored query latency to sub-50 ms while keeping full directional cones, across-street relations, and visible landmarks intact.
+  - **Faster street-level lookups (`POST /v1/query` & MCP `kviria`):** Precompiled street graphs, walking networks, barriers (expressways, waterways, railways, divided medians), and 2.5D sightline horizons cut typical pinned query latency to sub-100 ms while keeping full directional cones, across-street relations, and visible landmarks intact.
   - **Explicit partial coverage (`coverage: "partial"`):** Responses now emit `coverage: "partial"` whenever a query radius reaches past built coverage instead of silently returning incomplete results.
   - **Streamlined physical context:** Retired US Census `context.demographics`, USDOT NTAD transit feeds (transit stops now come from Overture infrastructure data), and NPS NRHP historic tags (`historicTier`) so Kviria stays focused on factual, physical street-level reasoning.
 </Update>

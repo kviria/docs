@@ -71,8 +71,8 @@ icon: rocket
     {
       "status": "ok",
       "origin": {
-        "lat": 40.7226543,
-        "lng": -73.9971886,
+        "lat": 40.7226562,
+        "lng": -73.9971909,
         "kind": "area",
         "label": "SoHo"
       },
@@ -85,28 +85,24 @@ icon: rocket
       },
       "places": [
         {
-          "id": "9ee72755-de13-42f6-9ce3-96267aea323b",
+          "id": "p:238-lafayette",
           "kind": "place",
           "name": "Iconic Cafe",
           "category": "cafe",
-          "location": { "lat": 40.7226543, "lng": -73.9971886 },
-          "address": { "number": "238", "street": "Lafayette St" },
-          "heightM": 3.5
+          "location": { "lat": 40.7226562, "lng": -73.9971909 },
+          "address": { "number": "238", "street": "Lafayette Street" }
         },
         {
-          "id": "98a96b71-5d38-4a1a-bfa1-121a66ab8436",
+          "id": "p:63-spring",
           "kind": "place",
           "name": "Blank Street Coffee",
           "category": "coffee_shop",
-          "location": { "lat": 40.7224998, "lng": -73.9972382 },
+          "location": { "lat": 40.7225013, "lng": -73.9972354 },
           "address": { "number": "63", "street": "Spring Street" },
-          "heightM": 16.7,
           "relation": {
-            "bearingDeg": 194,
+            "bearingDeg": 192,
             "compass": "south",
-            "corner": ["Spring St", "Lafayette Street"],
-            "nextTo": ["Variazioni"],
-            "sameBuilding": ["The Green Room by Blank Street"]
+            "corner": ["Spring Street", "Cleveland Place", "Lafayette Street"]
           }
         }
       ]
@@ -122,37 +118,47 @@ icon: rocket
       -H "Content-Type: application/json" \
       -d '{
         "query": "across from Blank Street Coffee",
-        "location": { "lat": 40.7224998, "lng": -73.9972382 }
+        "location": { "lat": 40.7225013, "lng": -73.9972354 }
       }'
     ```
 
-    Trimmed response (`origin.kind: "place"`, with `distanceM`, `walkM`, `streetSide`, and `acrossStreet`):
+    Trimmed response (anchored at `63 Spring Street`, with `distanceM`, `walkM`, `streetSide`, and `acrossStreet`):
 
     ```json Response
     {
       "status": "ok",
       "origin": {
-        "lat": 40.7224526,
-        "lng": -73.9972539,
-        "kind": "place"
+        "lat": 40.7225013,
+        "lng": -73.9972354,
+        "kind": "caller",
+        "label": "Spring Street"
+      },
+      "area": {
+        "id": "2621df46-c4de-4b11-86a1-568889ef18ab",
+        "name": "Manhattan",
+        "level": "borough",
+        "region": "US-NY",
+        "parent": ["New York", "New York"]
       },
       "places": [
         {
-          "id": "c31ac2ed-3cdc-437e-9526-aedbace0b243",
+          "id": "p:68-spring",
           "kind": "place",
-          "name": "Mimi's Frozen Yogurt",
-          "category": "frozen_yogurt_shop",
-          "location": { "lat": 40.7223797, "lng": -73.9968872 },
-          "address": { "number": "231", "street": "Lafayette St" },
-          "distanceM": 32,
-          "walkM": 65,
-          "heightM": 16.6,
+          "name": "Premium Laces",
+          "category": "shoe_store",
+          "location": { "lat": 40.7224406, "lng": -73.9974339 },
+          "address": { "number": "68", "street": "Spring Street" },
+          "distanceM": 18,
+          "walkM": 27,
           "relation": {
-            "bearingDeg": 105,
-            "compass": "east",
-            "corner": ["Lafayette St", "Spring Street"],
+            "bearingDeg": 248,
+            "compass": "west",
             "streetSide": "across",
-            "acrossStreet": "Lafayette Street"
+            "acrossStreet": "Spring Street",
+            "visibility": "directly_visible",
+            "visibilityConfidence": "measured",
+            "corner": ["Spring Street"],
+            "basis": "geometry"
           }
         }
       ]
@@ -165,7 +171,7 @@ icon: rocket
   </Step>
 
   <Step title="Inspect sightlines and full block context">
-    - Pass `"context": true` alongside any `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block geometry, sightlines, visible landmarks, edges, nodes, transit counts, and bare-earth terrain elevation and slope.
+    - Pass `"context": true` alongside any `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block geometry, sightlines, visible landmarks, edges, transit counts, and bare-earth terrain elevation and slope.
     - Append `?debug=1` to `POST /v1/query?debug=1` over HTTP when you want the structured audit trail in `evidence[]`.
     - Explore the full schema in [Query endpoint](/api/query), [kviria.com/skill.md](https://kviria.com/skill.md), and [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json).
   </Step>

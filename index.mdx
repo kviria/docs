@@ -35,7 +35,7 @@ Every response returns structured JSON facts only; your agent writes or speaks t
 |---|---|---|
 | **Resolve** | `{ "query": "cafes", "area": "SoHo, NYC" }` or `{ "query": "nearest subway station", "location": { "lat": 40.7536, "lng": -73.9832 } }` | Grounded `places[]` (`place`, `transit`, `address`, `intersection`, `point`) with exact coordinates, street addresses, walking distance (`walkM`), building height (`heightM`), and point-to-point elevation (`elevationM`, `elevationDiffM`) |
 | **Frames** | `{ "query": "coffee on my right", "location": { "lat": 25.7782, "lng": -80.1886 }, "heading": 0 }` or `{ "location": { ... }, "target": { ... } }` | Heading-aware directional cones (`sector`), divided-carriageway street sides (`streetSide`, `acrossStreet`), 2.5D sightlines (`visibility`, `visibilityConfidence`, `occludedBy`), corners (`corner`), adjacent neighbors (`nextTo`), co-located buildings (`sameBuilding`), physical barriers (`barrier`), and minimal distinguishing facts (`distinguishingFact`) |
-| **Context** | `{ "query": "100 Congress Ave, Austin, TX", "context": true }` or `{ "location": { "lat": 30.2640, "lng": -97.7448 } }` | Street frontage (`street`), `250` m block geometry (`block`), sightline openness (`visibility`), visible landmarks (`landmarks`), physical `edges` and `nodes`, nationwide `transit`, bare-earth `terrain`, and US Census `demographics` |
+| **Context** | `{ "query": "100 Congress Ave, Austin, TX", "context": true }` or `{ "location": { "lat": 30.2640, "lng": -97.7448 } }` | Street frontage (`street`), `250` m block geometry (`block`), sightline openness (`visibility`), visible landmarks (`landmarks`), physical `edges` and `nodes`, nationwide `transit`, and bare-earth `terrain` |
 
 ## How stateless multi-turn conversations work
 
@@ -77,7 +77,7 @@ Kviria `4.0` is strictly stateless. There is no server state token to store or r
     }
     ```
 
-    Kviria returns full `context` for that point: street frontage, block density, sightlines, visible landmarks, transit counts, terrain elevation, and block-group demographics.
+    Kviria returns full `context` for that point: street frontage, block density, sightlines, visible landmarks, transit counts, and bare-earth terrain elevation.
   </Step>
 </Steps>
 

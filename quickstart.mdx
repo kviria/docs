@@ -165,7 +165,7 @@ icon: rocket
   </Step>
 
   <Step title="Inspect sightlines and full block context">
-    - Pass `"context": true` alongside any `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block geometry, sightlines, visible landmarks, edges, nodes, transit counts, terrain elevation/slope, and US Census block-group demographics.
+    - Pass `"context": true` alongside any `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block geometry, sightlines, visible landmarks, edges, nodes, transit counts, and bare-earth terrain elevation and slope.
     - Append `?debug=1` to `POST /v1/query?debug=1` over HTTP when you want the structured audit trail in `evidence[]`.
     - Explore the full schema in [Query endpoint](/api/query), [kviria.com/skill.md](https://kviria.com/skill.md), and [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json).
   </Step>

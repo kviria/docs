@@ -20,7 +20,7 @@ Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance
 
 1. **Zero state token:** Kviria 4.0 is strictly stateless. Every returned item in `places[]` and `options[]` carries exact coordinates or an `area` label; pass that `location` or `area` on follow-up turns.
 2. **No authentication header:** No `Authorization` header is needed (`x-kviria-agent` is optional and defaults to `"query"`).
-3. **Full spatial perception:** One tool resolves spoken places, street addresses, intersections, residential buildings, nationwide transit stops, heading-aware directions (`ahead`, `left`, `right`, `behind`), street-side relations (`same`, `across`, `corner`, `nextTo`, `barrier`), visible landmarks, and full block context (`context: true`).
+3. **Full spatial perception:** One tool resolves spoken places, street addresses, intersections, nationwide transit stops, heading-aware directions (`ahead`, `left`, `right`, `behind`), street-side relations (`same`, `across`, `corner`, `nextTo`, `barrier`), visible landmarks, and full block context (`context: true`).
 
 ```json Voice tool definition
 {
@@ -63,7 +63,7 @@ Voice agents require low-latency turns (`< 500` ms typical US lookup), tolerance
       },
       "context": {
         "type": "boolean",
-        "description": "true for full street/block/visibility/landmarks/transit/terrain/demographics; false for none; omitted for auto."
+        "description": "true for full street/block/visibility/landmarks/transit/terrain; false for none; omitted for auto."
       }
     }
   }

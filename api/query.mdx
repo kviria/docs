@@ -48,7 +48,8 @@ Every `200 OK` response is uniform and `null`-free (unavailable optional fields 
 | `area` | When resolved | Enclosing administrative division `{ id, name, level, parent, region }` (`level`: `state`, `city`, `borough`, `neighborhood`) |
 | `places` | Always | Array of grounded place objects (see [`places[]` fields](#places-fields); always `[]` when `status` is not `"ok"`) |
 | `options` | `ambiguous` (when choices exist) | Reusable disambiguation choices `{ label, kind, area?, location? }` (`kind`: `area`, `place`, `intersection`) |
-| `context` | Per `context` trigger matrix | Physical street, block, sightline visibility, visible landmarks, edges, nodes, transit, terrain, and demographics |
+| `coverage` | When partial | `"partial"` when the requested search radius extends beyond built coverage (omitted when coverage is complete) |
+| `context` | Per `context` trigger matrix | Physical street, block, sightline visibility, visible landmarks, edges, nodes, transit, and terrain |
 | `evidence` | HTTP `?debug=1` only | Structured gate audit trail (`test`, `result`, `reasonCode`, optional `detail`) |
 
 ### `places[]` fields
@@ -86,12 +87,11 @@ When attached, `context` contains factual street-level layers (subfields with no
 - `street`: `name`, `class`, `distanceM`, `isArterial`, optional `isDivided` (boolean for divided-carriageway medians), `nearestArterial` (`{ name?, class, distanceM }`), `cornerDistanceM`.
 - `block`: `radiusM` (`250`), `doorsTotal`, `residentialShare`, `buildingsTotal`, `medianHeightM`, `maxHeightM`, `crossingsCount500m`.
 - `visibility`: `openness250m` (`0..1`), `maxSightlineM`.
-- `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, optional `sector` when caller `heading` is provided and `distanceM >= 10` m, `visibility`, optional `heightM`, optional `historicTier`: `"listed" | "national_landmark"`, optional plain `reasons[]`).
+- `landmarks[]`: physically visible landmarks (`name`, `distanceM`, `bearingDeg`, `compass`, optional `sector` when caller `heading` is provided and `distanceM >= 10` m, `visibility`, optional `heightM`, optional plain `reasons[]`).
 - `edges[]`: nearby physical boundaries (`type`: `waterfront | river | rail_corridor | expressway | park_edge | cliff_slope`, optional `name`, `distanceM`, `bearingDeg`, `compass`).
 - `nodes[]`: nearby urban nodes (`type`: `transit_hub | civic_plaza | major_junction | park_square | bridge_head`, optional `name`, `distanceM`, `bearingDeg`, `compass`); omitted when empty.
 - `transit`: `count250m`, `count500m`, optional `nearest` (`{ name, distanceM, walkM?, category? }`).
 - `terrain`: `elevationM`, `slopePct`, `relief250mM` (omitted when no elevation coverage exists).
-- `demographics`: `vintage`, `population`, `populationDensityPerKm2`, `medianHouseholdIncomeUsd`, `medianGrossRentUsd`, `renterShare`, `medianYearBuilt`, `medianAge`, `commute` (`carShare`, `transitShare`, `walkShare`, `bikeShare`, `workFromHomeShare`).
 
 ## Examples
 
@@ -223,17 +223,7 @@ Trimmed response:
         "category": "bus_stop"
       }
     },
-    "terrain": { "elevationM": 145, "slopePct": 1.2, "relief250mM": 16 },
-    "demographics": {
-      "vintage": "2020-2024",
-      "population": 1046,
-      "populationDensityPerKm2": 7332,
-      "medianHouseholdIncomeUsd": 220134,
-      "medianGrossRentUsd": 3501,
-      "renterShare": 0.78,
-      "medianYearBuilt": 2010,
-      "medianAge": 31.6
-    }
+    "terrain": { "elevationM": 145, "slopePct": 1.2, "relief250mM": 16 }
   }
 }
 ```

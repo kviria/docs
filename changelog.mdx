@@ -4,6 +4,13 @@ description: Product updates and contract changes in Kviria.
 icon: history
 ---
 
+<Update label="December 30, 2026">
+  Kviria adds factual venue attribute filtering (`places[].attributes[]`) and permanently closed venue filtering across US pin-mode queries (`POST /v1/query` and MCP `kviria`).
+
+  - **Recorded venue attributes (`places[].attributes[]`):** Queries around a coordinate now filter and surface recorded venue attributes (such as `outdoor_seating`, `vegan_options`, `vegetarian_options`, `gluten_free_options`, `wifi`, `wheelchair_accessible`, `dog_friendly`, `takeaway`, and `delivery`). When a query asks for a specific attribute and no nearby place has recorded evidence for it, Kviria returns `status: "empty"` (`no_matches`) instead of guessing.
+  - **Permanently closed venue filtering:** Places marked permanently closed in upstream open map releases are filtered out of search results.
+</Update>
+
 <Update label="December 29, 2026">
   Kviria moves to a two-source physical spatial engine built on Overture Maps (`2026-12-16.0`) and USGS 3DEP bare-earth elevation tiles, adding precompiled street-level visibility horizons and explicit partial-coverage reporting while retiring US-only demographic and agency datasets.
 

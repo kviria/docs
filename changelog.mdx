@@ -12,18 +12,19 @@ icon: history
 </Update>
 
 <Update label="December 29, 2026">
-  Kviria moves to a two-source physical spatial engine built on Overture Maps (`2026-12-16.0`) and USGS 3DEP bare-earth elevation tiles, adding precompiled street-level visibility horizons and explicit partial-coverage reporting while retiring US-only demographic and agency datasets.
+  Kviria moves to a two-source physical spatial engine built on Overture Maps (`2026-12-16.0`) and USGS 3DEP bare-earth elevation tiles, adding precompiled street topology and explicit partial-coverage reporting while retiring US-only demographic and agency datasets.
 
+  - **Point-to-point target evaluation (`target`):** Passing `location` and `target` (`<= 2000` m, without `area`) evaluates direct distance, walking distance, street side, physical barriers (`divided_median`, `highway`, `rail`, `water`), and elevation difference (`elevationM`, `elevationDiffM`) between any two coordinates.
   - **Explicit partial coverage (`coverage: "partial"`):** Responses now emit `coverage: "partial"` whenever a query radius reaches past built coverage so agents can qualify answers instead of claiming a global nearest match.
-  - **Faster street-level lookups (`POST /v1/query` & MCP `kviria`):** Precompiled street graphs, walking networks, barriers (expressways, waterways, railways, divided medians), and 2.5D sightline horizons cut typical warm pinned server latency to sub-100 ms while keeping full directional cones, across-street relations, and visible landmarks intact.
-  - **Streamlined physical context:** Retired US Census `context.demographics`, USDOT NTAD transit feeds (transit stops now come from Overture infrastructure data), and NPS NRHP historic tags (`historicTier`) so Kviria stays focused on factual, physical street-level reasoning.
+  - **Faster street-level lookups (`POST /v1/query` & MCP `kviria`):** Precompiled street graphs, walking networks, and physical barriers (expressways, waterways, railways, divided medians) cut typical warm pinned server latency to sub-100 ms while keeping directional cones, across-street relations, corners, and transit context intact.
+  - **Streamlined physical context:** Retired US Census `context.demographics` and USDOT NTAD transit feeds (transit stops now come directly from Overture infrastructure data) so Kviria stays focused on factual, physical street-level reasoning.
 </Update>
 
 <Update label="December 23, 2026">
-  Kviria `4.0.0` consolidates the entire API and remote MCP surface into one stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`), introduces qualitative spatial reference frames powered by open-source `@kviria/frames`, removes server state tokens and credit weighting, improves natural-language category matching, and shrinks the MCP handshake to under `6 KB`.
+  Kviria `4.0.0` consolidates the entire API and remote MCP surface into one stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`), introduces qualitative spatial reference frames, removes server state tokens and credit weighting, improves natural-language category matching, and shrinks the MCP handshake to under `6 KB`.
 
   - **One stateless endpoint (`POST /v1/query`) & one MCP tool (`kviria` `4.0.0`):** Replaced `/v1/agent`, `/v1/profile`, `/v1/batch`, `kviria_profile`, and `kviria_batch` with a 7-field flat request (`query`, `location`, `heading`, `area`, `radiusM`, `limit`, `context`) and one uniform `null`-free response (`status`: `ok`, `ambiguous`, `empty`, `out_of_coverage`). Retired endpoints return `404 endpoint_retired`, and retired fields (`anchor`, `rangeM`, `state`, `confirmation`) return `400 unsupported_field` with exact v4 replacements.
-  - **Qualitative spatial reference frames (`@kviria/frames`):** Upgraded street-side and directional geometry with divided-carriageway corridor bands, heading-aligned directional cones (`sector`), explicit `heading_required` refusal when an egocentric direction lacks a heading, RCC-8 physical barrier separation (`barrier`), and minimal Graph-REG distinguishing facts (`distinguishingFact`).
+  - **Qualitative spatial reference frames:** Upgraded street-side and directional geometry with divided-carriageway corridor bands, heading-aligned directional cones (`sector`), explicit `heading_required` refusal when an egocentric direction lacks a heading, RCC-8 physical barrier separation (`barrier`), and minimal Graph-REG distinguishing facts (`distinguishingFact`).
   - **Sharper natural-language place matching:** Improved everyday and colloquial category understanding across search queries, reducing false matches on non-place wording while answering faster.
   - **Stateless multi-turn & grounded coordinates:** Removed opaque server `state` tokens and confirmation holding. Every returned place and disambiguation option carries reusable `location` or `area` fields for stateless follow-ups.
   - **Compact MCP server `4.0.0` & HTTP-only `?debug=1`:** Cut the `initialize` + `tools/list` handshake under `6 KB` (~84% smaller than `3.2.0`), moved `evidence[]` to HTTP opt-in (`POST /v1/query?debug=1`), and replaced credit weights with a flat `600` requests/day (`60` requests/min) free quota per network.
@@ -36,15 +37,6 @@ icon: history
   - **Retired auth endpoints:** `/key`, `/v1/account`, `/authorize`, `/oauth/*`, and `/.well-known/oauth-*` have been removed and now return clean `404` JSON.
   - **Unified fair-use limits & open CORS:** Every network gets `600` free credits per UTC day and `60` requests per minute across HTTP and MCP (`initialize` and `tools/list` use `0` daily credits), with open CORS (`Access-Control-Allow-Origin: *`) enabled on all public API, MCP, and discovery endpoints.
   - **MCP Server Card discovery:** Published machine-readable MCP server metadata at `https://api.kviria.com/mcp/server-card` (`application/mcp-server-card+json`) alongside `https://kviria.com/.well-known/mcp/server-card.json` and keyless `com.kviria/kviria@3.2.0` registry metadata.
-</Update>
-
-<Update label="December 8, 2026">
-  Kviria `3.1.0` adds street-level sightlines, visible landmarks, and physical surroundings across all three tools, updates the remote MCP server to `3.1.0`, and adds a 2D sightline overlay to the live demo map on [kviria.com](https://kviria.com).
-
-  - **Visible landmarks and surroundings (`kviria_profile` / `POST /v1/profile`):** Resolved US locations now include `surroundings` with `250` m and `500` m sightline openness metrics (`openness250m`, `openness500m`, `maxSightlineM`, `dominantVistaBearingDeg`), up to `5` physically visible landmarks (`directly_visible` or `visible_above_skyline`) with plain factual reasons and historic designations, and nearby physical `edges`, `nodes`, and `paths`. Featureless blocks honestly return empty lists.
-  - **Expanded comparison winners (`compare`):** Multi-location profiles now include `mostOpenView` and `mostVisibleLandmarks` alongside street, amenity, demographic, and terrain winners.
-  - **Compact nearby visible landmarks (`kviria` & `kviria_batch`):** Settled single-place turns (`decision: "one"`) on `POST /v1/agent` include up to `3` compact `nearbyLandmarks` (omitted when none are visible), and `POST /v1/batch` `mode: "meet"` responses include up to `3` visible `meet.landmarks` near the fair meeting hub.
-  - **MCP Server `3.1.0`:** Upgraded `https://api.kviria.com/mcp` (`com.kviria/kviria@3.1.0`) with strictly additive, backward-compatible `3.1.0` tool schemas and zero breaking input changes.
 </Update>
 
 <Update label="December 1, 2026">

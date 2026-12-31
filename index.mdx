@@ -4,7 +4,7 @@ description: Location infrastructure for AI to search and reason over places acr
 icon: book-open
 ---
 
-Kviria is location infrastructure for AI to search and reason over places across the United States. One stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`) turn a coordinate, compass heading, or natural-language query into grounded places, directional and street-side spatial relations, street-level sightlines, visible landmarks, and physical block context.
+Kviria is location infrastructure for AI to search and reason over places across the United States. One stateless endpoint (`POST /v1/query`) and one MCP tool (`kviria`) turn a coordinate, compass heading, or natural-language query into grounded places, directional and street-side spatial relations, corners, barriers, transit stops, and physical block context.
 
 Every response returns structured JSON facts only; your agent writes or speaks the reply.
 
@@ -16,7 +16,7 @@ Every response returns structured JSON facts only; your agent writes or speaks t
     Streamable HTTP MCP server (`4.0.0`) with one stateless tool and zero authentication required.
   </Card>
   <Card title="Query endpoint (kviria)" icon="terminal" href="/api/query">
-    Full request and response schema for `POST /v1/query`: places, spatial frames, sightlines, and block context.
+    Full request and response schema for `POST /v1/query`: places, spatial frames, transit, and block context.
   </Card>
   <Card title="For agents" icon="bot" href="/agents">
     Integration patterns for voice agents, autonomous web agents, MCP clients, and SDKs.
@@ -34,8 +34,8 @@ Every response returns structured JSON facts only; your agent writes or speaks t
 | Capability | Example inputs to `POST /v1/query` (`kviria`) | What comes back |
 |---|---|---|
 | **Resolve** | `{ "query": "cafes", "area": "SoHo, NYC" }` or `{ "query": "bakery with outdoor seating", "location": { "lat": 37.7614, "lng": -122.4241 } }` | Grounded `places[]` (`place`, `transit`, `address`, `intersection`, `point`) with exact coordinates, street addresses, recorded venue `attributes[]`, walking distance (`walkM`), building height (`heightM`), and point-to-point elevation (`elevationM`, `elevationDiffM`) |
-| **Frames** | `{ "query": "coffee on my right", "location": { "lat": 25.7782, "lng": -80.1886 }, "heading": 0 }` or `{ "location": { ... }, "target": { ... } }` | Heading-aware directional cones (`sector`), divided-carriageway street sides (`streetSide`, `acrossStreet`), 2.5D sightlines (`visibility`, `visibilityConfidence`), corners (`corner`), and physical barriers (`barrier`) |
-| **Context** | `{ "query": "100 Congress Ave, Austin, TX", "context": true }` or `{ "location": { "lat": 30.2640, "lng": -97.7448 } }` | Street frontage (`street`), `250` m block geometry (`block`), sightline openness (`visibility`), visible landmarks (`landmarks`), physical `edges`, nationwide `transit`, and bare-earth `terrain` |
+| **Frames** | `{ "query": "coffee on my right", "location": { "lat": 25.7782, "lng": -80.1886 }, "heading": 0 }` or `{ "location": { ... }, "target": { ... } }` | Heading-aware directional cones (`sector`), divided-carriageway street sides (`streetSide`, `acrossStreet`), corners (`corner`), and physical barriers (`barrier`) |
+| **Context** | `{ "query": "100 Congress Ave, Austin, TX", "context": true }` or `{ "location": { "lat": 30.2640, "lng": -97.7448 } }` | Street frontage (`street`), `250` m block geometry (`block`), physical `edges`, nationwide `transit`, and bare-earth `terrain` |
 
 ## How stateless multi-turn conversations work
 
@@ -77,7 +77,7 @@ Kviria `4.0` is strictly stateless. There is no server state token to store or r
     }
     ```
 
-    Kviria returns full `context` for that point: street frontage, block density, sightlines, visible landmarks, transit counts, and bare-earth terrain elevation.
+    Kviria returns full `context` for that point: street frontage, block density, physical edges, transit counts, and bare-earth terrain elevation.
   </Step>
 </Steps>
 
@@ -88,7 +88,7 @@ Every `200 OK` response from `POST /v1/query` uses one uniform shape with a `sta
 | `status` | `places` | `reason` | Your agent's move |
 |---|---|---|---|
 | `ok` | `>= 1` (or `>= 0` on observer-only context calls) | Omitted | Answer strictly from `places[]` and `context` |
-| `ambiguous` | `[]` | Required (`ambiguous_area`, `ambiguous_place`, `heading_required`, `ill_posed_side`, `ill_posed_median`, `ill_posed_on_line`) | Offer 2 or 3 short choices from `options[]` (reuse `area` for area choices or `location` for place choices), ask for compass `heading`, or ask which street side or nearby landmark the user means |
+| `ambiguous` | `[]` | Required (`ambiguous_area`, `ambiguous_place`, `heading_required`, `ill_posed_side`, `ill_posed_median`, `ill_posed_on_line`) | Offer 2 or 3 short choices from `options[]` (reuse `area` for area choices or `location` for place choices), ask for compass `heading`, or ask which street side or nearby place the user means |
 | `empty` | `[]` | Required (`no_matches`, `out_of_range`, `street_unknown`, `no_intersection`) | State clearly what could not be found and ask for another street, neighborhood, or city |
 | `out_of_coverage` | `[]` | Required (`outside_us`, `area_not_built`) | Report plainly that the location is outside current coverage (lower 48 US states and Washington, DC) |
 

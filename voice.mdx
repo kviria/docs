@@ -83,7 +83,7 @@ Kviria's MCP server sends usage guidance during `initialize`, takes a single sta
 Most agents work out of the box with no Kviria-specific schema instructions. If your agent starts with a bare default prompt (such as *"You are a helpful assistant."*), adding two short spoken-style lines keeps calls crisp:
 
 ```text Optional voice style lines
-Use kviria for US places, addresses, streets, directions, sightlines, transit stops, and block context; pass exact prior location (without rounding) or area on follow-ups.
+Use kviria for US places, addresses, streets, directions, corners, transit stops, and block context; pass exact prior location (without rounding) or area on follow-ups.
 Answer in 1 or 2 short spoken sentences from Kviria's returned facts only: never read raw coordinates or IDs aloud, ask for heading when reason is heading_required, qualify partial coverage when coverage is partial, and only mention walking distance when walkM is present.
 ```
 

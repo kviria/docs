@@ -12,7 +12,7 @@ Kviria's Model Context Protocol (MCP) server (`4.0.0`) runs over **Streamable HT
 
 | Tool | Equivalent endpoint | What it does |
 |---|---|---|
-| `kviria` | [`POST /v1/query`](/api/query) | Resolve US places, addresses, intersections, and transit stops; evaluate heading-aware directional cones, street sides, corners, barriers, point-to-point `target` relations and elevation, and 2.5D sightlines; and return full physical block context (`context: true`) |
+| `kviria` | [`POST /v1/query`](/api/query) | Resolve US places, addresses, intersections, and transit stops; evaluate heading-aware directional cones, street sides, corners, barriers, and point-to-point `target` relations and elevation; and return full physical block context (`context: true`) |
 
 `kviria` advertises full stateless read-only MCP tool annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) and returns structured JSON (`structuredContent`) alongside plain JSON text. The entire `initialize` + `tools/list` handshake stays under `6 KB`, and `initialize` includes concise server `instructions` so voice and autonomous clients work out of the box with minimal context overhead.
 

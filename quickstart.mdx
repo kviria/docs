@@ -181,8 +181,6 @@ icon: rocket
             "compass": "west",
             "streetSide": "across",
             "acrossStreet": "Spring Street",
-            "visibility": "directly_visible",
-            "visibilityConfidence": "measured",
             "corner": ["Spring Street"],
             "basis": "geometry"
           }
@@ -196,8 +194,8 @@ icon: rocket
     </Note>
   </Step>
 
-  <Step title="Inspect sightlines and full block context">
-    - Pass `"context": true` alongside a resolved `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block estimates, sightlines, visible landmarks, edges, transit counts, and bare-earth terrain elevation and slope.
+  <Step title="Inspect full block context">
+    - Pass `"context": true` alongside a resolved `query` or `location` (or send `{ "location": { "lat": ..., "lng": ... } }` with no `query`) to retrieve street frontage, `250` m block estimates, edges, transit counts, and bare-earth terrain elevation and slope.
     - Check top-level `coverage`: if `"partial"` is present, tell the user only part of the requested radius was covered.
     - Append `?debug=1` to `POST /v1/query?debug=1` over HTTP when you want the structured audit trail in `evidence[]`.
     - Explore the full schema in [Query endpoint](/api/query), [kviria.com/skill.md](https://kviria.com/skill.md), and [api.kviria.com/openapi.json](https://api.kviria.com/openapi.json).

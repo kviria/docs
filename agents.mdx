@@ -16,17 +16,17 @@ Kviria gives any AI agent structured US location facts over one stateless endpoi
 Voice agents require low-latency turns (`< 100` ms typical warm pinned server lookup across the lower 48 US states), tolerance for natural speech, and concise spoken disambiguation.
 
 - **Fastest setup (Streamable HTTP MCP):** Connect directly to `https://api.kviria.com/mcp` with no authentication headers. See step-by-step setup tabs for **Vapi**, **Retell AI**, **ElevenLabs**, and **LiveKit** in [Voice platforms](/voice).
-- **Direct HTTP option:** Expose one function tool (`kviria`) calling `POST https://api.kviria.com/v1/query` with `query` and/or `location: { lat, lng }`, plus optional `target: { lat, lng }` (point-to-point relation, barrier, sightline, and elevation), `heading` (`0..360`), `area`, `radiusM`, `limit`, and `context`.
+- **Direct HTTP option:** Expose one function tool (`kviria`) calling `POST https://api.kviria.com/v1/query` with `query` and/or `location: { lat, lng }`, plus optional `target: { lat, lng }` (point-to-point relation, barrier, and elevation), `heading` (`0..360`), `area`, `radiusM`, `limit`, and `context`.
 
 1. **Zero state token:** Kviria 4.0 is strictly stateless. Every returned item in `places[]` and `options[]` carries exact coordinates or an `area` label; pass that `location` or `area` on follow-up turns.
 2. **No authentication header:** No `Authorization` header is needed (`x-kviria-agent` is optional and defaults to `"query"`).
-3. **Full spatial perception:** One tool resolves spoken places, street addresses, intersections, nationwide transit stops, heading-aware directions (`ahead`, `left`, `right`, `behind`), street-side relations (`same`, `across`, `corner`, `barrier`), visible landmarks, and full block context (`context: true`).
+3. **Full street-level awareness:** One tool resolves spoken places, street addresses, intersections, nationwide transit stops, heading-aware directions (`ahead`, `left`, `right`, `behind`), street-side relations (`same`, `across`, `corner`, `barrier`), and full block context (`context: true`).
 
 ```json Voice tool definition
 {
   "type": "function",
   "name": "kviria",
-  "description": "Stateless US street-level spatial tool for grounded places, spatial relations, sightlines, visible landmarks, and block context.",
+  "description": "Stateless US street-level spatial tool for grounded places, spatial relations, corners, barriers, transit, and block context.",
   "parameters": {
     "type": "object",
     "properties": {
@@ -41,7 +41,7 @@ Voice agents require low-latency turns (`< 100` ms typical warm pinned server lo
       },
       "target": {
         "type": "object",
-        "description": "Optional WGS-84 target point for point-to-point relation, barrier, 2.5D sightline, and elevation difference.",
+        "description": "Optional WGS-84 target point for point-to-point relation, barrier, and elevation difference.",
         "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } },
         "required": ["lat", "lng"]
       },
@@ -63,7 +63,7 @@ Voice agents require low-latency turns (`< 100` ms typical warm pinned server lo
       },
       "context": {
         "type": "boolean",
-        "description": "true for full street/block/visibility/landmarks/transit/terrain; false for none; omitted for auto."
+        "description": "true for full street/block/transit/terrain; false for none; omitted for auto."
       }
     }
   }
@@ -72,7 +72,7 @@ Voice agents require low-latency turns (`< 100` ms typical warm pinned server lo
 
 ### Spoken phrasing rules
 
-- **Speak concisely:** Use 1 or 2 short sentences citing returned `name`, `address`, `walkM`, `relation.sector`, `relation.acrossStreet`, `relation.corner`, or `context.landmarks`. Never read raw coordinates or internal IDs aloud unless asked.
+- **Speak concisely:** Use 1 or 2 short sentences citing returned `name`, `address`, `walkM`, `relation.sector`, `relation.acrossStreet`, `relation.corner`, or `context.transit`. Never read raw coordinates or internal IDs aloud unless asked.
 - **Distance and direction discipline:** Use `walkM` for estimated walking distance, `distanceM` for straight-line distance, and `relation` for direction. Omit distance from the user when `distanceM` and `walkM` are absent (unanchored area browses).
 - **Partial coverage (`coverage: "partial"`):** State clearly that only part of the area could be checked and avoid claiming a global nearest match.
 - **Ambiguous (`status: "ambiguous"`):** Offer 2 or 3 short choices from `options[]` (reuse `area` for area options, `location` for place options, or ask a clarifying question if neither is present). If `reason` is `"heading_required"`, ask which way the caller is facing and resend with `heading`. Never guess.

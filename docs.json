@@ -3,21 +3,15 @@
   "name": "Kviria",
   "theme": "maple",
   "colors": {
-    "primary": "#e5e5e5",
-    "light": "#ffffff",
-    "dark": "#d4d4d4"
+    "primary": "#89271B",
+    "light": "#A03728",
+    "dark": "#762116"
   },
-  "favicon": {
-    "light": "/images/favicon.ico",
-    "dark": "/images/favicon.ico"
-  },
+  "favicon": "/images/favicon.ico",
   "icons": {
     "library": "lucide"
   },
-  "logo": {
-    "light": "/images/apple-icon.png",
-    "dark": "/images/Logo(2).svg"
-  },
+  "logo": "/images/wordmark.png",
   "navbar": {
     "links": [
       {
@@ -55,7 +49,7 @@
     "display": "header"
   },
   "appearance": {
-    "default": "dark",
+    "default": "light",
     "strict": true
   },
   "navigation": {
@@ -133,7 +127,20 @@
   },
   "background": {
     "color": {
-      "dark": "#0a0a0a"
+      "light": "#FCF6E8"
+    }
+  },
+  "fonts": {
+    "heading": {
+      "family": "Young Serif",
+      "source": "/fonts/young-serif.woff2",
+      "format": "woff2",
+      "weight": 400
+    },
+    "body": {
+      "family": "Karla",
+      "source": "/fonts/karla.woff2",
+      "format": "woff2"
     }
   }
 }

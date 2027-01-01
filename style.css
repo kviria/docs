@@ -1,26 +1,132 @@
-/* Subtle Kviria dark editorial refinements: sharper corners and quieter inline code pills. */
+/* Kviria's reading palette. Keep the page quieter than the map. */
 :root {
-  --radius: 0.25rem;
+  color-scheme: light;
+  --paper: #fcf6e8;
+  --vellum: #f7ebd2;
+  --ink: #311e12;
+  --body-ink: #483325;
+  --rubric: #89271b;
+  --rule: #c6aa81;
+  --radius: 2px;
+}
+html, body, #background-color, #content-container {
+  background-color: var(--paper) !important;
+  color: var(--ink);
+}
+body, #content, #navbar, #sidebar {
+  font-family: Karla, system-ui, sans-serif;
+}
+#navbar, #navbar-transition, #sidebar, #sidebar-content {
+  background-color: var(--vellum) !important;
+  border-color: var(--rule) !important;
+}
+#navbar { border-bottom: 1px solid var(--rule); }
+.nav-logo { width: 98px !important; height: auto !important; }
+#topbar-cta-button a {
+  color: #fff0ce !important;
+  padding: 9px 15px;
+}
+#topbar-cta-button a > span.absolute {
+  background: var(--rubric);
+  border-radius: 2px;
+  outline: 1px solid #e6bd89;
+  outline-offset: -4px;
+}
+#search-bar-entry {
+  background: var(--paper) !important;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: none;
+  color: var(--body-ink);
+}
+#navigation-items a { color: var(--body-ink); font-size: 15px; }
+#navigation-items [data-active="true"] > a,
+#navigation-items a:hover {
+  background: #89271b10;
+  color: var(--rubric) !important;
+  border-radius: 2px;
+}
+#navigation-items [data-active="true"] > a {
+  box-shadow: inset 3px 0 var(--rubric);
+  font-weight: 700;
+}
+#page-title, #content :is(h2,h3,h4), [data-component-part="card-title"] {
+  font-family: "Young Serif", Georgia, serif !important;
+  color: var(--ink);
+  font-weight: 400 !important;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+#page-title { line-height: 1.2; word-break: normal; }
+#content { font-size: 17px; line-height: 1.68; color: var(--body-ink); }
+#content h2 { border-top: 1px solid var(--rule); padding-top: 1.2em; }
+#content :is(p,li) { color: var(--body-ink); }
+#content strong { color: var(--ink); }
+#content a:not(.card) { text-underline-offset: .18em; }
+#content img.chapter-plate {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 3px double #80512d;
+  border-radius: 0;
+  margin: 0 0 1.7rem;
+}
+#content :is(.card,[data-component-part="card"],.callout),
+#pagination a {
+  background-color: #fffaf0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: none;
+}
+#content .card:hover, #pagination a:hover { border-color: var(--rubric); }
+#content .callout {
+  background-color: #f5ebd5;
+  border-left: 3px solid #99632a;
+}
+#content .callout[data-callout-type="tip"] { border-left-color: #34665c; }
+#content .callout[data-callout-type="warning"] { border-left-color: var(--rubric); }
+#content [data-component-part="code-block-root"] {
+  border: 4px double #94613a;
+  border-radius: 0;
+  background: #fff0cd !important;
+  box-shadow: none;
+}
+#content [data-component-part="code-block-header"] {
+  background: #f1d19d;
+  border-color: #a07956;
+  color: var(--ink);
+}
+#content pre, #content pre code { background-color: transparent !important; }
+#content pre { line-height: 1.75; }
+#content :not(pre) > code {
+  border: 1px solid #d9bb90;
+  color: #762116;
+  background: #f8ebce;
+  border-radius: 2px;
+  font-size: .86em;
+  padding: .1em .29em;
+}
+#content th { background: var(--vellum); color: var(--ink); }
+#content :is(th,td) { border-color: var(--rule); }
+#content :focus-visible, #sidebar :focus-visible { outline-color: var(--rubric); }
+@media (max-width: 640px) {
+  #content { font-size: 16px; }
+  #content img.chapter-plate { min-height: 88px; object-fit: cover; }
 }
 
-.prose :not(pre) > code {
-  border-radius: 0.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background-color: rgba(255, 255, 255, 0.05);
-  padding: 0.125rem 0.35rem;
-  font-size: 0.85em;
+@font-face {
+  font-family: "Victor Mono";
+  src: url("/fonts/victor-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
 }
-
-/* Match kviria.com header wordmark scale (88px x 18.3px, tight 679x141 viewBox). */
-.nav-logo {
-  width: 88px !important;
-  height: 18.3px !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+#content :is(pre,code,kbd) {
+  font-family: "Victor Mono", ui-monospace, monospace !important;
+  font-variant-ligatures: none;
 }
-
-.card,
-pre,
-[data-component-part="card"] {
-  border-radius: 0.375rem;
+#content pre { font-weight: 500; }
+#search-bar-entry [data-search-item="trigger-icon"] {
+  background: var(--rubric);
+  mask: url("/images/quill.svg") center / contain no-repeat;
 }
+#search-bar-entry [data-search-item="trigger-icon"] > * { visibility: hidden; }

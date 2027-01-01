@@ -60,7 +60,9 @@ body, #content, #navbar, #sidebar {
 }
 #page-title { line-height: 1.2; word-break: normal; }
 #content { font-size: 17px; line-height: 1.68; color: var(--body-ink); }
-#content h2 { border-top: 1px solid var(--rule); padding-top: 1.2em; }
+#content h2:not(.not-prose) { border-top: 1px solid var(--rule); padding-top: 1.2em; }
+#footer a { color: var(--body-ink); }
+#footer a:hover { color: var(--rubric); }
 #content :is(p,li) { color: var(--body-ink); }
 #content strong { color: var(--ink); }
 #content a:not(.card) { text-underline-offset: .18em; }
@@ -134,8 +136,38 @@ body, #content, #navbar, #sidebar {
   font-size: .86em;
   padding: .1em .29em;
 }
-#content th { background: var(--vellum); color: var(--ink); }
-#content :is(th,td) { border-color: var(--rule); }
+/* Palm provides a horizontal scroller. Keep prose columns readable inside it. */
+#content table { min-width: 37rem; }
+#content table :is(th, td) {
+  min-width: 0;
+  padding: 10px 12px;
+  text-align: left;
+  line-height: 1.55;
+}
+#content table :is(th, td, code) {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+#content table th:nth-child(2) { min-width: 7.5rem; }
+#content table th:nth-child(2):nth-last-child(2) { min-width: 9.5rem; }
+#content table td:last-child { min-width: 13rem; }
+#content table th {
+  background: var(--vellum);
+  color: var(--ink);
+  font-weight: 700;
+  vertical-align: middle;
+}
+#content table td { vertical-align: top; }
+#content table thead { border-bottom: 1px solid var(--rule); }
+#content table tbody tr { border-bottom: 1px solid #c6aa8180; }
+/* Keep adjacent field names legible when a list wraps across lines. */
+#content table :is(th, td) code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: inherit;
+}
+#content table th code { font-family: inherit !important; font-size: inherit; font-weight: inherit; color: inherit; }
 #content :focus-visible, #sidebar :focus-visible { outline-color: var(--rubric); }
 @media (max-width: 640px) {
   #content { font-size: 16px; }

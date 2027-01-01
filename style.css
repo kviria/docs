@@ -21,7 +21,7 @@ body, #content, #navbar, #sidebar {
   border-color: var(--rule) !important;
 }
 #navbar { border-bottom: 1px solid var(--rule); }
-.nav-logo { width: 98px !important; height: auto !important; }
+.nav-logo { width: 75px !important; height: auto !important; }
 #topbar-cta-button a {
   color: #fff0ce !important;
   padding: 9px 15px;
@@ -48,7 +48,8 @@ body, #content, #navbar, #sidebar {
 }
 #navigation-items [data-active="true"] > a {
   box-shadow: inset 3px 0 var(--rubric);
-  font-weight: 700;
+  font-weight: 500;
+  text-shadow: none;
 }
 #page-title, #content :is(h2,h3,h4), [data-component-part="card-title"] {
   font-family: "Young Serif", Georgia, serif !important;
@@ -67,7 +68,11 @@ body, #content, #navbar, #sidebar {
   width: 100%;
   height: auto;
   display: block;
-  border: 3px double #80512d;
+  padding: 0;
+  object-fit: cover;
+  border: 0;
+  outline: 1px solid #80512d;
+  outline-offset: -1px;
   border-radius: 0;
   margin: 0 0 1.7rem;
 }
@@ -85,15 +90,38 @@ body, #content, #navbar, #sidebar {
 }
 #content .callout[data-callout-type="tip"] { border-left-color: #34665c; }
 #content .callout[data-callout-type="warning"] { border-left-color: var(--rubric); }
-#content [data-component-part="code-block-root"] {
+#content [data-component-part="step-indicator"] {
+  background: var(--rubric);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+}
+#content [data-component-part="step-line"] { background: var(--rule); }
+
+/* Frame the whole example, including its title or language tabs. */
+#content :is(.code-block, .code-group) {
+  padding: 0;
   border: 4px double #94613a;
   border-radius: 0;
-  background: #fff0cd !important;
+  background: #fff0cd;
   box-shadow: none;
 }
-#content [data-component-part="code-block-header"] {
+#content [data-component-part="code-block-root"] {
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+}
+/* Palm forces rounded tab panels in its utilities layer. */
+@layer utilities {
+  #content .code-group [data-component-part="code-block-root"] {
+    border-radius: 0 !important;
+  }
+}
+#content .code-group [role="tab"][aria-selected="false"] { color: var(--body-ink); }
+#content :is([data-component-part="code-block-header"], [data-component-part="code-group-tab-bar"]) {
+  border-radius: 0;
   background: #f1d19d;
-  border-color: #a07956;
+  border-bottom: 1px solid #a07956;
   color: var(--ink);
 }
 #content pre, #content pre code { background-color: transparent !important; }
@@ -111,7 +139,7 @@ body, #content, #navbar, #sidebar {
 #content :focus-visible, #sidebar :focus-visible { outline-color: var(--rubric); }
 @media (max-width: 640px) {
   #content { font-size: 16px; }
-  #content img.chapter-plate { min-height: 88px; object-fit: cover; }
+  #content img.chapter-plate { min-height: 88px; }
 }
 
 @font-face {

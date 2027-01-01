@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "Kviria",
-  "theme": "maple",
+  "theme": "palm",
   "colors": {
     "primary": "#89271B",
     "light": "#A03728",
